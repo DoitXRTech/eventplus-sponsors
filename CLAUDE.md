@@ -152,6 +152,10 @@ Responda cada punto en el resumen final. "No aplica" es una respuesta válida si
 9. ¿Agregué o actualicé el `*-check.mjs`, y corrí `rls-check`, `lint` y `build`?
 10. ¿Qué supuestos hice y qué dejé sin verificar? Escríbalos, no los omita.
 
+## Sobre los tickets chicos
+
+Un ticket chico casi nunca es chico en el dato que toca. Antes de empezar, busque en `src/`, `supabase/` y `scripts/` todos los lugares que leen o escriben la misma tabla o columna, y revise que su cambio no los deje inconsistentes.
+
 ## Pendiente a futuro
 
 En orden de prioridad. Cuando un punto quede resuelto, sáquelo de esta lista en el mismo cambio.
