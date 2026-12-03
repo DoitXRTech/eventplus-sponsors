@@ -422,17 +422,21 @@ function BrandRequestsCard({ orgs, onChanged }) {
   return (
     <Card className="p-5">
       <div className="flex items-center gap-2 mb-1">
-        <div className="font-display text-lg ink flex-1">Sugerencias de marca</div>
+        <div className="font-display text-lg ink flex-1">Solicitudes de cambio de marca</div>
         {rows?.length > 0 && <Pill tone="warn">{rows.length} {rows.length === 1 ? 'pendiente' : 'pendientes'}</Pill>}
       </div>
-      <p className="text-xs text-stone-500">Cambios de logo, favicon, colores, fuente o tamaño que pidió el equipo de cada organización. Nada se aplica hasta que lo apruebes.</p>
+      <p className="text-sm text-stone-500 leading-snug">
+        Cuando el equipo de una organización quiere cambiar su logo, favicon, colores, fuente o tamaño de letra, te lo pide desde su Configuración.
+        Acá ves qué tiene hoy y qué quiere poner, quién lo pidió y su nota. Si apruebas, el cambio se aplica enseguida en su login, su panel y el portal de sus patrocinadores.
+        Si rechazas, no cambia nada y el equipo ve tu nota. Cada organización puede tener una sola solicitud pendiente a la vez.
+      </p>
       <Banner banner={banner} />
       {error && <div className="text-sm text-red-700 mt-3">{error}</div>}
-      {rows === null && <Spinner label="Cargando sugerencias" className="mt-3" />}
-      {rows?.length === 0 && !error && <div className="text-sm text-stone-500 mt-3">No hay sugerencias pendientes.</div>}
+      {rows === null && <Spinner label="Cargando solicitudes" className="mt-3" />}
+      {rows?.length === 0 && !error && <div className="text-sm text-stone-500 mt-3">No hay solicitudes pendientes.</div>}
       {rows?.map((r) => (
         <BrandRequestRow key={r.id} req={r} org={byId[r.organization_id]}
-          onReviewed={(d) => { setBanner({ kind: 'ok', text: d === 'aprobada' ? `Aplicaste la marca nueva de ${byId[r.organization_id]?.name || 'la organización'}.` : 'Rechazaste la sugerencia. El equipo ve tu nota en Configuración.' }); load(); onChanged(); }} />
+          onReviewed={(d) => { setBanner({ kind: 'ok', text: d === 'aprobada' ? `Aplicaste la marca nueva de ${byId[r.organization_id]?.name || 'la organización'}.` : 'Rechazaste la solicitud. El equipo ve tu nota en Configuración.' }); load(); onChanged(); }} />
       ))}
     </Card>
   );

@@ -46,9 +46,9 @@ export function humanError(err) {
   if (m.includes('FALTA_NOTA')) return 'Para pedir cambios, cuenta qué hay que cambiar.';
   if (m.includes('NO_ESTA_PENDIENTE')) return 'Esto ya fue revisado. Recarga para ver el estado actual.';
   if (m.includes('VERSION_VIEJA')) return 'Solo se puede revisar la última versión de la propuesta.';
-  if (m.includes('YA_HAY_SUGERENCIA')) return 'Ya hay una sugerencia de marca esperando revisión. Retírala para mandar otra.';
-  if (m.includes('SUGERENCIA_VACIA')) return 'Cambia al menos una cosa de la marca para mandar la sugerencia.';
-  if (m.includes('SUGERENCIA_INVALIDA')) return 'Algún valor de la sugerencia no es válido. Revisa los colores, la fuente y el tamaño.';
+  if (m.includes('YA_HAY_SUGERENCIA')) return 'Ya hay una solicitud de cambio de marca esperando revisión. Retírala para mandar otra.';
+  if (m.includes('SUGERENCIA_VACIA')) return 'Cambia al menos una cosa de la marca para mandar la solicitud.';
+  if (m.includes('SUGERENCIA_INVALIDA')) return 'Algún valor de la solicitud no es válido. Revisa los colores, la fuente y el tamaño.';
   if (m.includes('DECISION_INVALIDA')) return 'Elige aprobar o rechazar.';
   if (err?.code === '23505' && m.includes('attendees')) return 'Esa persona ya está inscrita (mismo email).';
   if (err?.code === '23505') return 'Ya existe un registro igual.';
@@ -56,7 +56,7 @@ export function humanError(err) {
   if (err?.code === '23514') return 'Algún dato no es válido. Revisa el formulario.';
   if (err?.code === '42501' || /row-level security|NO_AUTORIZADO|Unauthorized|not allowed/i.test(m)) return 'No tienes permiso para esta acción.';
   if (/payload too large|exceeded the maximum allowed size/i.test(m)) return 'El archivo pesa más de 25 MB.';
-  if (/brand_requests|request_brand_change|review_brand_change|withdraw_brand_change/i.test(m) && /does not exist|not find|schema cache/i.test(m)) return 'Las sugerencias de marca todavía no están activadas en el servidor.';
+  if (/brand_requests|request_brand_change|review_brand_change|withdraw_brand_change/i.test(m) && /does not exist|not find|schema cache/i.test(m)) return 'Las solicitudes de cambio de marca todavía no están activadas en el servidor.';
   if (/Failed to fetch|NetworkError|Load failed/i.test(m)) return 'Sin conexión con el servidor. Intenta de nuevo.';
   return 'No se pudo guardar. Intenta de nuevo.';
 }

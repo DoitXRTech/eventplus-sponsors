@@ -101,7 +101,7 @@ function SuggestForm({ org, onDone, onCancel }) {
   const count = Object.keys(changes).length;
 
   const submit = wrap(async () => {
-    if (!count) { notify('Cambia al menos una cosa de la marca para mandar la sugerencia.', 'error'); return; }
+    if (!count) { notify('Cambia al menos una cosa de la marca para mandar la solicitud.', 'error'); return; }
     if ((changes.color_primary && !isHex(changes.color_primary)) || (changes.color_accent && !isHex(changes.color_accent))) {
       notify('Los colores tienen que ser hexadecimales.', 'error'); return;
     }
@@ -109,7 +109,7 @@ function SuggestForm({ org, onDone, onCancel }) {
     if (error) { notify(humanError(error), 'error'); return; }
     // Los archivos que se subieron y al final no se usaron (cambio de idea) se borran.
     await discardUploads(uploaded.filter((p) => p !== changes.logo_path && p !== changes.favicon_path));
-    notify('Sugerencia enviada. EventPlus la va a revisar.');
+    notify('Solicitud enviada. EventPlus la va a revisar.');
     onDone();
   });
 
@@ -123,7 +123,7 @@ function SuggestForm({ org, onDone, onCancel }) {
   return (
     <div className="ep-draft rounded-2xl p-4 sm:p-5 space-y-4">
       <div>
-        <div className="font-display text-base ink">Tu sugerencia</div>
+        <div className="font-display text-base ink">Tu solicitud</div>
         <p className="text-xs text-stone-500 mt-0.5">Cambia solo lo que quieras: lo que no toques queda como está. EventPlus la revisa antes de aplicarla.</p>
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-4">
@@ -147,7 +147,7 @@ function SuggestForm({ org, onDone, onCancel }) {
       <FontSample fontKey={f.font_family} size={f.font_size} />
       <Textarea label="Nota para EventPlus (opcional)" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Ej.: es el logo nuevo de la marca, el de antes ya no se usa." />
       <div className="flex flex-wrap items-center gap-2">
-        <Button kind="primary" Icon={Send} busy={busy} disabled={upBusy || !count} onClick={submit}>{count ? `Mandar sugerencia (${count} ${count === 1 ? 'cambio' : 'cambios'})` : 'Mandar sugerencia'}</Button>
+        <Button kind="primary" Icon={Send} busy={busy} disabled={upBusy || !count} onClick={submit}>{count ? `Mandar solicitud (${count} ${count === 1 ? 'cambio' : 'cambios'})` : 'Mandar solicitud'}</Button>
         <Button onClick={cancel} disabled={busy}>Cancelar</Button>
         {!count && <span className="text-xs text-stone-500">Cambia algo de la marca para poder mandarla.</span>}
       </div>
@@ -205,7 +205,7 @@ function BrandCard() {
   const withdraw = wrap(async () => {
     const { error } = await supabase.rpc('withdraw_brand_change', { p_request: pending.id });
     if (error) { notify(humanError(error), 'error'); return; }
-    notify('Retiraste la sugerencia.');
+    notify('Retiraste la solicitud.');
     load();
   });
 
@@ -214,9 +214,9 @@ function BrandCard() {
       <div className="flex flex-wrap items-start gap-3">
         <div className="flex-1 min-w-[220px]">
           <div className="font-display text-lg ink">Marca</div>
-          <div className="text-xs text-stone-500">La marca de {org.name} en el login, el panel y el portal la administra EventPlus. Si quieres cambiar algo, mándale una sugerencia.</div>
+          <div className="text-xs text-stone-500">La marca de {org.name} en el login, el panel y el portal la administra EventPlus. Si quieres cambiar algo, mándale una solicitud.</div>
         </div>
-        {!pending && !suggesting && <Button size="sm" Icon={Send} onClick={() => setSuggesting(true)}>Sugerir cambios</Button>}
+        {!pending && !suggesting && <Button size="sm" Icon={Send} onClick={() => setSuggesting(true)}>Pedir cambios</Button>}
       </div>
       <div className="text-sm font-medium ink -mb-1">Marca actual</div>
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-3">
@@ -233,19 +233,19 @@ function BrandCard() {
         <div className="rounded-2xl border cream-border bg-stone-50 p-4 space-y-2">
           <div className="flex flex-wrap items-center gap-2">
             <Clock size={14} className="text-stone-500" />
-            <span className="text-sm ink font-medium flex-1 min-w-[160px]">Sugerencia enviada el {fmtDate(pending.created_at, { day: 'numeric', month: 'long' })}{pending.requested_by_name ? ` por ${pending.requested_by_name}` : ''}</span>
+            <span className="text-sm ink font-medium flex-1 min-w-[160px]">Solicitud enviada el {fmtDate(pending.created_at, { day: 'numeric', month: 'long' })}{pending.requested_by_name ? ` por ${pending.requested_by_name}` : ''}</span>
             <Pill tone="warn">Esperando revisión</Pill>
           </div>
           <BrandChangeList changes={pending.changes} current={org} />
           {pending.note && <p className="text-xs text-stone-600">Nota: {pending.note}</p>}
-          <Button size="sm" Icon={Undo2} busy={busy} onClick={withdraw}>Retirar sugerencia</Button>
+          <Button size="sm" Icon={Undo2} busy={busy} onClick={withdraw}>Retirar solicitud</Button>
         </div>
       )}
 
       {!pending && last && (
         <div className="text-xs text-stone-600 flex flex-wrap items-center gap-2">
           <Pill tone={REQUEST_STATUS[last.status].tone}>{REQUEST_STATUS[last.status].label}</Pill>
-          <span>Tu última sugerencia, revisada el {fmtDate(last.reviewed_at || last.created_at, { day: 'numeric', month: 'long' })}.</span>
+          <span>Tu última solicitud, revisada el {fmtDate(last.reviewed_at || last.created_at, { day: 'numeric', month: 'long' })}.</span>
           {last.review_note && <span className="w-full">Nota de EventPlus: {last.review_note}</span>}
         </div>
       )}
