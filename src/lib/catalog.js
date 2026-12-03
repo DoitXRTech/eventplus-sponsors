@@ -14,14 +14,18 @@ export const TIER_VALUES = {
   Founders: 18000000,
 };
 
+// bg: relleno con el texto fg encima. soft: fondo tenue, mezclado con transparente para que
+// sirva sobre la tarjeta en claro y en oscuro. Partner es casi negro: en oscuro se invierte
+// (--tier-dark en index.css).
+const soft = (c) => `color-mix(in srgb, ${c} 16%, transparent)`;
 export const TIER_COLORS = {
-  Partner:   { bg: '#0F1419', fg: '#FFFFFF', soft: '#E8E5DD' },
-  Unicorn:   { bg: '#C93D0C', fg: '#FFFFFF', soft: '#FFE4D6' },
-  'Serie B': { bg: '#1B4332', fg: '#FFFFFF', soft: '#D4E5DB' },
-  'Serie A': { bg: '#2D5A87', fg: '#FFFFFF', soft: '#D6E2EF' },
-  Seed:      { bg: '#8B5A3C', fg: '#FFFFFF', soft: '#EAD9CC' },
-  Preseed:   { bg: '#7A6E5D', fg: '#FFFFFF', soft: '#E0DBD0' },
-  Founders:  { bg: '#5F6B7A', fg: '#FFFFFF', soft: '#E3E6EA' },
+  Partner:   { bg: 'var(--tier-dark)', fg: 'var(--tier-dark-fg)', soft: soft('rgb(var(--c-stone-500))') },
+  Unicorn:   { bg: '#C93D0C', fg: '#FFFFFF', soft: soft('#C93D0C') },
+  'Serie B': { bg: '#1B4332', fg: '#FFFFFF', soft: soft('#2D8A5F') },
+  'Serie A': { bg: '#2D5A87', fg: '#FFFFFF', soft: soft('#2D5A87') },
+  Seed:      { bg: '#8B5A3C', fg: '#FFFFFF', soft: soft('#8B5A3C') },
+  Preseed:   { bg: '#7A6E5D', fg: '#FFFFFF', soft: soft('#7A6E5D') },
+  Founders:  { bg: '#5F6B7A', fg: '#FFFFFF', soft: soft('#5F6B7A') },
 };
 
 // "v" = incluido, "x" = no incluido, numero = cantidad
@@ -83,7 +87,7 @@ export const STAGES = [
   { key: 'approvals',  label: 'Aprobaciones',    color: '#C93D0C', desc: 'El patrocinador revisa las piezas' },
   { key: 'sponsoring', label: 'Apadrinamientos', color: '#2D5A87', desc: 'Confirmando startups apadrinadas' },
   { key: 'ready',      label: 'Listo para el evento', color: '#1B4332', desc: 'Todo aprobado' },
-  { key: 'post',       label: 'Post-evento',     color: '#0F1419', desc: 'Evidencias, NPS y cierre' },
+  { key: 'post',       label: 'Post-evento',     color: 'var(--tier-dark)', fg: 'var(--tier-dark-fg)', desc: 'Evidencias, NPS y cierre' },
 ];
 
 // 'StartCo' es el valor guardado (check de sponsors.contract_type) para "contrato del
@@ -93,10 +97,11 @@ export const contractTypeLabel = (v, orgName) => (v === 'StartCo' ? orgName || '
 export const CONTRACT_STATUSES = ['No iniciado', 'Enviado', 'En revisión legal', 'Firmado'];
 
 export const ASSET_STATUS = {
-  produccion: { label: 'En producción', bg: '#F1ECDF', fg: '#6B5F4F' },
-  pendiente:  { label: 'Pendiente',     bg: '#FFE4D6', fg: '#B33609' },
-  aprobado:   { label: 'Aprobado',      bg: '#D4E5DB', fg: '#1B4332' },
-  cambios:    { label: 'Cambios pedidos', bg: '#FDE2E2', fg: '#B42318' },
+  // tone: estilo de la pastilla (ver Pill en ui.jsx).
+  produccion: { label: 'En producción', tone: 'neutral' },
+  pendiente:  { label: 'Pendiente',     tone: 'warn' },
+  aprobado:   { label: 'Aprobado',      tone: 'ok' },
+  cambios:    { label: 'Cambios pedidos', tone: 'danger' },
 };
 
 export const DAY_LABELS = { d1: 'Día 1', d2: 'Día 2', both: 'Ambos días' };

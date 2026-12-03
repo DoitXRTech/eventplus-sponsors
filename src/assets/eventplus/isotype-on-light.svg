@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="33" height="18.821" viewBox="0 0 33 18.821">
+  <defs>
+    <clipPath id="clipPath">
+      <rect id="Rectángulo_48" data-name="Rectángulo 48" width="33" height="18.821" fill="none"/>
+    </clipPath>
+  </defs>
+  <g id="Grupo_27" data-name="Grupo 27" transform="translate(0.001 0)">
+    <g id="Grupo_26" data-name="Grupo 26" transform="translate(-0.001 0)" clipPath="url(#clipPath)">
+      <path id="Trazado_28" data-name="Trazado 28" d="M19.186,11.4,3.947,11.329c.621,2.229,2.485,4.02,6.651,4.02a21.51,21.51,0,0,0,6.432-1.023l1.06,3.216a20.779,20.779,0,0,1-7.565,1.279C4.239,18.821,0,15.02,0,9.392,0,3.8,4.02,0,10.305,0c4.678,0,9.027,2.778,9.027,8.515,0,1.389-.146,2.887-.146,2.887M3.8,7.93l11.8-.073c-.037-3.18-2.266-4.385-5.189-4.385C6.14,3.472,4.276,5.518,3.8,7.93" transform="translate(0 0)" fill="#000"/>
+      <path id="Trazado_29" data-name="Trazado 29" d="M76.511,7.89H71.8l-.987,4.71H68.585l.987-4.71H64.89l.479-2.256h4.682l.987-4.71H73.3L72.28,5.634h4.71Z" transform="translate(-43.991 -0.626)" fill="#35ca75"/>
+    </g>
+  </g>
+</svg>

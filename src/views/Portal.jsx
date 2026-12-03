@@ -4,7 +4,7 @@ import { ASSET_STATUS } from '../lib/catalog.js';
 import { useStore, daysUntil, fmtDate, daysSince } from '../lib/store.jsx';
 import { useTenant } from '../lib/tenant.jsx';
 import { supabase } from '../lib/supabase.js';
-import { Card, Pill, TierPill, Button, Textarea, DownloadButton, Empty, useBusy } from '../ui.jsx';
+import { Card, Pill, TierPill, Button, Textarea, DownloadButton, Empty, useBusy, BrandMark, EventplusLogo, ThemeToggle } from '../ui.jsx';
 import { Conversation, AttendeesPanel, StartupsPanel, CommitmentsList } from './panels.jsx';
 import { DocumentList } from './docs.jsx';
 import { LogoUploader } from './SponsorDetail.jsx';
@@ -22,7 +22,7 @@ function Decision({ onDecide, readOnly, approveLabel = 'Aprobar', approveValue =
       <Textarea placeholder="Cuéntanos qué hay que cambiar" aria-label="Qué hay que cambiar" value={note} onChange={(e) => setNote(e.target.value)} autoFocus />
       <div className="flex gap-2 justify-end">
         <Button size="sm" onClick={() => setAsking(false)}>Cancelar</Button>
-        <Button size="sm" kind="dark" busy={busy} disabled={!note.trim()} onClick={() => decide('cambios')}>Enviar comentarios</Button>
+        <Button size="sm" kind="primary" busy={busy} disabled={!note.trim()} onClick={() => decide('cambios')}>Enviar comentarios</Button>
       </div>
     </div>
   );
@@ -45,7 +45,7 @@ const Section = ({ id, title, sub, children, className = '' }) => (
 
 export default function ClientPortal({ id, preview = false, setView }) {
   const { data, me, run } = useStore();
-  const { name: orgName, logoUrl } = useTenant();
+  const { name: orgName, showEventplusPortal } = useTenant();
   const s = data.byId[id];
   const ev = data.event;
   if (!s) return <div className="p-8"><Empty>No encontramos este patrocinio.</Empty></div>;
@@ -61,28 +61,35 @@ export default function ClientPortal({ id, preview = false, setView }) {
   const PROP = { enviada: 'Por revisar', aprobada: 'Aprobada', cambios: 'Cambios pedidos' };
 
   return (
-    <div className="min-h-dvh font-body" style={{ background: '#F5F2EC' }}>
+    <div className="min-h-dvh font-body app-bg">
       {preview && (
         <div className="ink-bg px-4 sm:px-8 py-2.5 text-xs flex flex-wrap items-center gap-x-3 gap-y-2">
           <Eye size={14} /> <span className="flex-1 min-w-[180px]">Vista previa del portal de {s.name}, tal como lo ve el patrocinador. Solo lectura.</span>
-          <select value={s.id} onChange={(e) => setView({ name: 'portal', id: e.target.value })} aria-label="Ver otro patrocinador" className="text-stone-900 px-2 py-1 rounded-full text-xs max-w-[180px]">
+          <select value={s.id} onChange={(e) => setView({ name: 'portal', id: e.target.value })} aria-label="Ver otro patrocinador" className="bg-white text-stone-900 px-2 py-1 rounded-md text-xs max-w-[180px]">
             {data.sponsors.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
           </select>
           <button onClick={() => setView({ name: 'sponsor', id: s.id })} className="inline-flex items-center gap-1 underline"><ArrowLeft size={12} /> Volver al panel</button>
         </div>
       )}
-      <header className="bg-white border-b cream-border px-4 sm:px-8 py-3 flex items-center gap-3">
-        {logoUrl
-          ? <img src={logoUrl} alt={orgName} className="w-8 h-8 rounded-lg object-contain bg-white flex-shrink-0" />
-          : <div className="w-8 h-8 rounded-lg accent-bg flex items-center justify-center font-display flex-shrink-0">{(orgName || s.name)[0]}</div>}
+      {/* Arriba a la izquierda el logo de EventPlus (si el admin no lo apago para esta
+          organizacion) y al lado la organizacion con su logo. */}
+      <header className="topbar backdrop-blur sticky top-0 z-30 border-b cream-border px-4 sm:px-8 py-3 flex items-center gap-3">
+        {showEventplusPortal && (
+          <>
+            <EventplusLogo className="h-[18px] sm:h-5" />
+            <span className="w-px h-6 bg-stone-300 flex-shrink-0" aria-hidden="true" />
+          </>
+        )}
+        <BrandMark size={32} />
         <div className="flex-1 min-w-0"><div className="font-display ink leading-tight truncate">{orgName || 'Patrocinios'}</div><div className="text-xs text-stone-500 truncate">Portal de {s.name}</div></div>
+        <ThemeToggle />
         {!preview && <Button size="sm" Icon={LogOut} onClick={() => supabase.auth.signOut()}>Salir</Button>}
       </header>
 
       <main className="max-w-5xl mx-auto px-4 sm:px-8 py-6 sm:py-8 space-y-4">
         <Card className="p-6 sm:p-8 ink-bg relative overflow-hidden">
           <div className="relative">
-            <div className="text-[13px] on-ink-muted mb-2">{ev?.name}</div>
+            <div className="text-[0.8125rem] on-ink-muted mb-2">{ev?.name}</div>
             <h1 className="font-display text-2xl sm:text-3xl">Hola{firstName ? `, ${firstName}` : ''}</h1>
             <div className="mt-3 flex flex-wrap items-center gap-3 text-sm on-ink-muted">
               <TierPill tier={s.tier} size="lg" />
@@ -112,7 +119,7 @@ export default function ClientPortal({ id, preview = false, setView }) {
             ['Startups', s.startupCap ? `${s.startups.length} de ${s.startupCap}` : 'No incluye'],
           ].map(([l, v]) => (
             <div key={l} className="bg-white rounded-xl border cream-border p-3 sm:p-4 min-w-0 last:col-span-2 md:last:col-span-1">
-              <div className="text-[13px] text-stone-500">{l}</div>
+              <div className="text-[0.8125rem] text-stone-500">{l}</div>
               <div className="text-sm ink font-medium mt-1 truncate">{v}</div>
             </div>
           ))}
@@ -128,7 +135,7 @@ export default function ClientPortal({ id, preview = false, setView }) {
                     <div className="text-sm ink">{a.name}</div>
                     <div className="text-xs text-stone-500">{a.status === 'pendiente' && a.sent_at ? `Enviada hace ${daysSince(a.sent_at)} ${daysSince(a.sent_at) === 1 ? 'día' : 'días'}` : a.reviewed_at ? `Revisada el ${fmtDate(a.reviewed_at)}` : ''}</div>
                   </div>
-                  <Pill bg={ASSET_STATUS[a.status].bg} color={ASSET_STATUS[a.status].fg}>{ASSET_STATUS[a.status].label}</Pill>
+                  <Pill tone={ASSET_STATUS[a.status].tone}>{ASSET_STATUS[a.status].label}</Pill>
                   <DownloadButton path={a.file_path} label="Ver pieza" />
                   {a.status === 'pendiente' && <Decision readOnly={preview} onDecide={reviewAsset(a)} />}
                   {a.status === 'cambios' && a.review_note && <div className="w-full text-xs text-stone-600 pl-7">Pediste: {a.review_note}</div>}
@@ -145,7 +152,7 @@ export default function ClientPortal({ id, preview = false, setView }) {
               {p.file_path && <span className="inline-flex items-center gap-1.5 text-sm text-stone-700"><FileText size={14} /> {p.file_name} <DownloadButton path={p.file_path} /></span>}
               {p.status === 'enviada'
                 ? <div className="ml-auto"><Decision readOnly={preview} approveLabel="Aprobar propuesta" approveValue="aprobada" onDecide={reviewProposal} /></div>
-                : <Pill bg={p.status === 'aprobada' ? '#D4E5DB' : '#FDE2E2'} color={p.status === 'aprobada' ? '#1B4332' : '#B42318'}>{PROP[p.status]}</Pill>}
+                : <Pill tone={p.status === 'aprobada' ? 'ok' : 'danger'}>{PROP[p.status]}</Pill>}
             </div>
           </Section>
         )}

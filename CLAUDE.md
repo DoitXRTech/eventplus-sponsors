@@ -29,9 +29,9 @@ npm run seed:build   # regenera supabase/seed.sql y supabase/setup.sql (migracio
 ## Mapa del repo
 
 - `src/App.jsx`: login, ruteo y layout. El primer segmento del path es el slug de la organización (`/acme-eventos/`) y la vista va en el hash (`#/sponsor/<id>/<pestaña>`). Sin slug, a un administrador de plataforma se le abre su panel.
-- `src/views/`: `Dashboard`, `Pipeline`, `SponsorsList`, `SponsorDetail` (ficha en pestañas), `Approvals`, `NewSponsor`, `Settings` (evento, equipo, marca y clave), `Portal` (patrocinador; el equipo lo ve como vista previa), `Admin` (panel del administrador de plataforma), `ChangePassword`, `panels.jsx` y `docs.jsx` (paneles de la ficha).
+- `src/views/`: `Dashboard`, `Pipeline`, `SponsorsList`, `SponsorDetail` (ficha en pestañas), `Approvals`, `NewSponsor`, `Settings` (evento, equipo, marca para ver y sugerir cambios, y clave), `Portal` (patrocinador; el equipo lo ve como vista previa), `Admin` (panel del administrador de plataforma: organizaciones, su marca y las solicitudes de cambio de marca), `ChangePassword`, `panels.jsx` y `docs.jsx` (paneles de la ficha), `brand.jsx` (piezas de marca que comparten `Settings` y `Admin`).
 - `src/lib/store.jsx`: carga todo lo que el usuario puede ver (RLS filtra) y expone `run()` para escrituras (avisa y recarga), `invokeEdge`, `humanError`, `humanEdgeError`, `uploadFile` y `removeFile`.
-- `src/lib/tenant.jsx`: marca por organización. `src/lib/color.js`: contraste. `src/lib/catalog.js`: paquetes, precios, cupos y etapas. `src/ui.jsx`: componentes.
+- `src/lib/tenant.jsx`: marca por organización (colores, logo, favicon, fuente, tamaño y logo de EventPlus). `src/lib/fonts.js`: fuentes que se pueden elegir. `src/lib/theme.js`: modo claro u oscuro. `src/lib/color.js`: contraste. `src/assets/eventplus/`: logos de EventPlus (copiados de `admin-eventplus/public/svgs`). `src/lib/catalog.js`: paquetes, precios, cupos y etapas. `src/ui.jsx`: componentes.
 - `supabase/migrations/NNNN_*.sql`: esquema, RLS, RPC, triggers y Storage. `supabase/functions/admin-console` y `supabase/functions/org-console`: Edge Functions.
 - `scripts/`: altas, datos de QA, pruebas `*-check.mjs` y limpieza. `scripts/qa/`: auditorías visuales.
 
@@ -45,10 +45,10 @@ npm run seed:build   # regenera supabase/seed.sql y supabase/setup.sql (migracio
 
 ## Modelo y roles
 
-- `organizations` → `events` (uno por organización) → `sponsors` → `assets`, `proposals`, `documents`, `comments`, `attendees`, `sponsored_startups`, `commitment_status` y `activity`. `prospects` cuelga del evento.
+- `organizations` → `events` (uno por organización) → `sponsors` → `assets`, `proposals`, `documents`, `comments`, `attendees`, `sponsored_startups`, `commitment_status` y `activity`. `prospects` cuelga del evento. `brand_requests` (solicitudes de cambio de marca) cuelga de la organización.
 - `profiles`: un perfil por usuario, con `kind` (`'team'` o `'sponsor'`), `organization_id` y, si es patrocinador, `sponsor_id`. `platform_admins` es una tabla aparte.
 - **Administrador de plataforma** (`is_platform_admin()`): no pertenece a ninguna organización. Ser administrador y tener perfil son excluyentes, salvo el perfil temporal de "entrar como".
-- **Administrador dentro de una organización:** tiene un perfil de equipo temporal y solo puede estar en una organización a la vez. Qué ve cada pestaña lo decide su URL, nunca un estado de la cuenta compartido entre pestañas. Una pestaña vieja de otra organización muestra un aviso en vez de mezclar datos.
+- **Administrador dentro de una organización:** tiene un perfil de equipo temporal y solo puede estar en una organización a la vez. Abrir el panel de admin (la raíz, sin slug) lo saca de la organización en la que estaba. Qué ve cada pestaña lo decide su URL, nunca un estado de la cuenta compartido entre pestañas. Una pestaña vieja de otra organización muestra un aviso en vez de mezclar datos.
 - **Equipo** (`kind = 'team'`): ve y edita todo lo de su organización. Hoy todos los miembros tienen los mismos permisos.
 - **Contacto de patrocinador** (`kind = 'sponsor'`): ve solo su patrocinador, en el portal. No ve notas internas (`comments.internal`) ni prospectos.
 - **Un email es una sola identidad:** no puede ser administrador de plataforma y a la vez miembro de una organización, ni estar en dos organizaciones. Las Edge Functions lo controlan con `findExistingIdentity`, y toda alta nueva tiene que pasar por ese chequeo.
@@ -60,6 +60,7 @@ npm run seed:build   # regenera supabase/seed.sql y supabase/setup.sql (migracio
 - Toda consulta, regla y pantalla nueva respeta la frontera de la organización: el equipo de una organización nunca ve ni toca datos de otra.
 - La organización se deriva en la base (triggers `sponsor_org_sync` y `profile_org_sync`, y la función `my_org_id()`). Nunca confíe en un `organization_id`, `kind` o `sponsor_id` que mande el cliente.
 - El slug de la URL solo decide la marca que se pinta antes del login, nunca los permisos. Después del login, la marca sale de la organización del usuario.
+- El slug sale del nombre de la organización (minúsculas, sin tildes, guiones en vez de espacios): `orgSlug` en `src/lib/tenant.jsx` y en `admin-console`, que es la que decide. No se edita a mano y solo cambia si cambia el nombre. Dos organizaciones no pueden tener nombres que armen el mismo slug.
 - Cada organización tiene un solo evento (`data.event = events[0]`). Necesitar más de uno es un cambio de modelo, no de pantalla: señálelo.
 - No escriba "StartCo" ni ningún nombre de cliente en pantallas, textos o datos nuevos. Use el nombre de la organización (`useTenant().name`).
 - `'startco'` (en `comments.team`) y `'StartCo'` (en `sponsors.contract_type`) son valores guardados de la primera versión y significan "equipo organizador". Los usan los checks de esas columnas, la policy `comments_insert` y las funciones `review_asset` y `review_proposal`. No los renombre sin una migración que cambie todo eso, y no los muestre tal cual: use `contractTypeLabel()`.
@@ -103,9 +104,13 @@ La base hace cosas solas que la pantalla no muestra. Antes de escribir, revise q
 
 ### 6. Marca y diseño
 
+- La sidebar del panel sigue el modo claro u oscuro (`app-bg`, `bg-white`, `.side-item`, `.side-active`), no el color principal de la organización: con un color claro el logo de EventPlus quedaba mal.
 - Los colores de la organización se usan como fondo con `.ink-bg` / `.accent-bg`. El texto encima sale de las variables `--tenant-on-ink` y `--tenant-on-accent` y de las clases `.on-ink-muted` y `.on-ink-overlay`. Nunca ponga `text-white` ni un color fijo sobre un color de marca: con un color claro el texto deja de leerse. Para calcular contraste use `src/lib/color.js`.
-- Sin organización (sin slug, o con un slug que no existe) la app es neutra (`DEFAULT_COLORS` en `tenant.jsx`).
-- Fuentes autoalojadas: Fraunces para títulos (`.font-display`) y Geist para el resto. No agregue otra familia. Las cifras van con `tabular-nums`.
+- La app es un módulo de EventPlus y se ve como EventPlus (`admin-eventplus/DESIGN.md`): fondo #080808, tarjetas gris carbón, verde #33CA75, botón principal "lavado" en el verde de EventPlus para todas las organizaciones (`.ep-wash`: verde al 20 %, borde y texto verdes, nunca relleno sólido; lo mismo el item activo de la sidebar y los filtros seleccionados), radios de 6 px en controles y 24 px en tarjetas. Sin organización (sin slug, o con un slug que no existe) la app usa los colores y el logo de EventPlus (`DEFAULT_COLORS` en `tenant.jsx`).
+- Modo claro y oscuro (oscuro por defecto, switch `ThemeToggle`; cada persona elige en su navegador). Las clases `white`, `stone`, `red`, `emerald`, `amber` y `orange` apuntan a variables que cambian con la clase `.dark` (`tailwind.config.js`): `bg-white` es la tarjeta y `text-stone-500` el texto secundario en los dos modos. No use colores hex fijos para fondos, bordes o textos; use esas clases, `.cream-border`, `.field`, `.app-bg` y las pastillas `<Pill tone="neutral|ok|warn|danger">`. Para un blanco de verdad (fondo de un logo, texto sobre un color fijo) use `bg-[#fff]` / `text-[#fff]`. Pruebe cada pantalla en los dos modos.
+- La marca de cada organización (logo, favicon, colores, fuente, tamaño y si se ve el logo de EventPlus en el login y en el panel/portal) la cambia solo el admin de plataforma, desde su panel (`update_org` y `upload_org_*` en `admin-console`). El equipo la ve en Configuración y manda solicitudes de cambio (`request_brand_change`, `withdraw_brand_change`) que el admin aprueba o rechaza (`review_brand_change`). No le devuelva al equipo el update sobre `organizations`.
+- Fuentes autoalojadas (@fontsource): Inter por defecto (la de EventPlus). Cada organización puede tener otra de la lista fija de `src/lib/fonts.js`, que es la misma de `public.brand_font_ok()` y de `FONTS` en `admin-console`: si agrega una, agréguela en los tres lugares. Los títulos (`.font-display`) usan la misma fuente en semibold. Las cifras van con `tabular-nums`.
+- El tamaño de letra de la organización cambia el `font-size` de `<html>`: escriba tamaños en rem (`text-sm`, `text-[0.8125rem]`), nunca en px, para que escalen.
 - Textos de 12 px o más, sin micro etiquetas en mayúsculas, sin glows ni íconos en cajitas. Inputs de 16 px en mobile y objetivos táctiles amplios.
 - Foco de teclado visible en todo control, contraste AA, `prefers-reduced-motion` respetado, y `h-dvh` / `min-h-dvh` en vez de `h-screen`.
 - Use los componentes de `src/ui.jsx` antes de crear uno nuevo.
@@ -120,7 +125,7 @@ La base hace cosas solas que la pantalla no muestra. Antes de escribir, revise q
 
 ### 8. Migraciones y datos
 
-- Cada cambio en la base es una migración nueva y numerada (la próxima es `0016_*.sql`), idempotente (`if not exists`, `drop policy if exists`) y con un comentario arriba que explique el porqué. No edite una migración ya aplicada.
+- Cada cambio en la base es una migración nueva y numerada (la próxima es `0019_*.sql`), idempotente (`if not exists`, `drop policy if exists`) y con un comentario arriba que explique el porqué. No edite una migración ya aplicada.
 - Después de cada migración, corra `npm run seed:build` para regenerar `seed.sql` y `setup.sql`. No edite esos dos archivos a mano.
 - Una columna `NOT NULL` nueva rompe todos los inserts que no la incluyen. Busque y actualice todo lo que escribe en esa tabla (`scripts/build-seed.mjs`, `scripts/seed-data.mjs`, `scripts/create-*.mjs`, Edge Functions y RPC). Así se rompió el reseed con `events.organization_id`.
 
@@ -163,7 +168,7 @@ En orden de prioridad. Cuando un punto quede resuelto, sáquelo de esta lista en
 1. **Búsqueda de usuarios sin paginar (error).** `findExistingIdentity` y `ensureAuthUser` en las dos Edge Functions, y `list_orgs` en `admin-console`, usan `listUsers({ perPage: 200 })` sin pasar de página. Con más de 200 usuarios, el chequeo de identidad no encuentra a los que quedan después, el alta falla con el error en inglés de Supabase y el panel del administrador muestra emails incompletos.
 2. **Dar de baja.** Desde la app no se puede quitar a alguien del equipo, sacarle el acceso a un contacto ni desactivar una organización o un administrador.
 3. **Recuperar la clave.** No hay "olvidé mi clave": la clave solo la ve quien crea al usuario. Depende de tener correo.
-4. **Correo y HubSpot.** Quedaron fuera de alcance: en Configuración aparecen como "Sin conectar" y la app no envía avisos.
+4. **Correo y HubSpot.** Quedaron fuera de alcance y se sacaron de la pantalla (la tarjeta de Integraciones y los contactos de HubSpot de la ficha). La app no envía avisos: el admin no se entera de una solicitud de cambio de marca nueva hasta que abre su panel. Las columnas `hubspot_contacts` y `hubspot_segments` siguen en `sponsors` sin uso.
 5. **Paquetes y etapas por organización.** Los niveles, precios, cupos y etapas son los de StartCo para todas las organizaciones. Están en `src/lib/catalog.js` y en `tier_ticket_capacity` / `tier_startup_capacity`.
 6. **Más de un evento por organización.** Hoy la app usa `events[0]`.
 7. **Valores heredados `'startco'` / `'StartCo'`.** Pasarlos a un valor neutro requiere una migración (los checks de `comments.team` y `sponsors.contract_type`, la policy `comments_insert`, `review_asset` y `review_proposal`) y actualizar el front.

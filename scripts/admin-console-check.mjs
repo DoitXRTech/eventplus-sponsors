@@ -35,13 +35,19 @@ async function login(email, password) {
 async function invoke(c, body) {
   return c.functions.invoke('admin-console', { body });
 }
+// functions.invoke deja el cuerpo de un 4xx dentro de error.context (la Response): de ahi
+// sale el codigo de error que devuelve la funcion.
+async function errorCode(res) {
+  if (res.data?.error) return res.data.error;
+  try { return (await res.error?.context?.json())?.error; } catch { return res.error?.message; }
+}
 
 const tag = `admin-check-${Date.now()}`;
 
 // Sin sesion: la Edge Function tiene que rechazar antes de tocar nada.
 {
   const anonClient = client();
-  const { data, error } = await invoke(anonClient, { action: 'create_org', name: 'x', slug: tag, event: { name: 'x', start: '2027-01-01', end: '2027-01-02' }, team: { email: 'x@example.com' } });
+  const { data, error } = await invoke(anonClient, { action: 'create_org', name: 'x', event: { name: 'x', start: '2027-01-01', end: '2027-01-02' }, team: { email: 'x@example.com' } });
   check('admin-console sin sesion se rechaza', !!error || data?.error === 'no_autorizado', error?.message || data?.error);
 }
 
@@ -55,7 +61,7 @@ if (nonAdminPassword) {
   check('un usuario de equipo no puede insertar organizaciones por RLS', !!insert.error, insert.error?.message);
   const { data: orgs } = await nonAdmin.from('organizations').select('id');
   check('un usuario de equipo solo ve su propia organizacion', (orgs || []).length === 1, `${orgs?.length}`);
-  const { data: fnData, error: fnErr } = await invoke(nonAdmin, { action: 'create_org', name: 'x', slug: `${tag}-fn`, event: { name: 'x', start: '2027-01-01', end: '2027-01-02' }, team: { email: 'x@example.com' } });
+  const { data: fnData, error: fnErr } = await invoke(nonAdmin, { action: 'create_org', name: 'x', event: { name: 'x', start: '2027-01-01', end: '2027-01-02' }, team: { email: 'x@example.com' } });
   check('admin-console rechaza a un usuario de equipo normal', !!fnErr || fnData?.error === 'no_autorizado', fnErr?.message || fnData?.error);
 } else {
   console.log('SALTEADO chequeo de usuario normal (seteá DEMO_PASSWORD para incluirlo)');
@@ -73,14 +79,17 @@ const { data: orgsSeen } = await admin.from('organizations').select('id');
 check('el admin de plataforma ve organizaciones (mas de una)', (orgsSeen || []).length > 1, `${orgsSeen?.length}`);
 
 // Crear una organizacion nueva por la Edge Function: organizacion + evento + primer team.
-const slug = `${tag}-org`;
+// El link (slug) sale del nombre: "Org admin-check-123" -> "org-admin-check-123".
+const orgName = `Org ${tag}`;
+const slug = `org-${tag}`;
 const teamEmail = `team@${tag}.example`;
 const { data: created, error: createErr } = await invoke(admin, {
-  action: 'create_org', name: 'Admin Check Org', slug,
+  action: 'create_org', name: orgName, slug: 'lo-ignora',
   event: { name: 'Evento Admin Check', city: 'Test', venue: 'Test', start: '2027-06-01', end: '2027-06-02' },
   team: { email: teamEmail, name: 'Team Admin Check' },
 });
 check('admin-console crea organizacion + evento + equipo', !createErr && !created?.error && Boolean(created?.team?.password), createErr?.message || created?.error);
+check('el link sale del nombre (el slug que manda el cliente se ignora)', created?.organization?.slug === slug, created?.organization?.slug);
 
 if (created?.team?.password) {
   const newTeam = await login(teamEmail, created.team.password);
@@ -92,13 +101,23 @@ if (created?.team?.password) {
   check('el equipo nuevo no ve patrocinadores de otras organizaciones (parte vacio)', (crossSponsors || []).length === 0, `${crossSponsors?.length}`);
 }
 
-// Volver a correr con el mismo slug: no deberia duplicar la organizacion ni el evento.
+// Volver a correr con el mismo nombre y email: no deberia duplicar la organizacion ni el evento.
 const { data: repeat } = await invoke(admin, {
-  action: 'create_org', name: 'Admin Check Org', slug,
+  action: 'create_org', name: orgName,
   event: { name: 'Evento Admin Check (otra vez)', start: '2027-06-01', end: '2027-06-02' },
   team: { email: teamEmail, name: 'Team Admin Check' },
 });
-check('crear de nuevo con el mismo slug reusa la organizacion (no duplica)', repeat?.organization?.id === created?.organization?.id);
+check('crear de nuevo con el mismo nombre y email reusa la organizacion (no duplica)', repeat?.organization?.id === created?.organization?.id);
+
+// Mismo nombre con otro email: es otra organizacion que choca con el link, no se mete en esta.
+{
+  const code = await errorCode(await invoke(admin, {
+    action: 'create_org', name: orgName.toUpperCase(),
+    event: { name: 'x', start: '2027-06-01', end: '2027-06-02' },
+    team: { email: `otro@${tag}.example` },
+  }));
+  check('create_org con un nombre que arma el mismo link se rechaza', code === 'ya_existe_una_organizacion_con_ese_nombre', code);
+}
 
 // Listar organizaciones (con el email de cada equipo, eso no sale de un select comun) y
 // editar una: las dos pasan por la Admin API / service_role, por eso viven en la funcion.
@@ -110,12 +129,32 @@ if (created?.organization) {
 
   const editedName = `${created.organization.name} (editado)`;
   const { data: updated, error: updErr } = await invoke(admin, {
-    action: 'update_org', id: created.organization.id, name: editedName, slug, color_primary: '#111111', color_accent: '#222222',
+    action: 'update_org', id: created.organization.id, name: editedName, color_primary: '#111111', color_accent: '#222222',
   });
   check('update_org guarda los cambios', !updErr && updated?.organization?.name === editedName, updErr?.message || updated?.error);
+  check('al cambiar el nombre cambia el link', updated?.organization?.slug === `${slug}-editado`, updated?.organization?.slug);
   const { data: relisted } = await invoke(admin, { action: 'list_orgs' });
   const after = relisted?.organizations?.find((o) => o.id === created.organization.id);
   check('el cambio de update_org persiste en una relectura', after?.name === editedName && after?.color_accent === '#222222');
+
+  // Fuente, tamaño y logo de EventPlus (0016): solo el admin los cambia.
+  const { data: typo, error: typoErr } = await invoke(admin, {
+    action: 'update_org', id: created.organization.id, name: editedName, color_primary: '#111111', color_accent: '#222222',
+    font_family: 'montserrat', font_size: 17, show_eventplus_login: false, show_eventplus_portal: false,
+  });
+  const o = typo?.organization;
+  check('update_org guarda fuente, tamaño y logo de EventPlus', !typoErr && o?.font_family === 'montserrat' && o?.font_size === 17 && o?.show_eventplus_login === false && o?.show_eventplus_portal === false, typoErr?.message || typo?.error);
+  const { data: badFont, error: badFontErr } = await invoke(admin, { action: 'update_org', id: created.organization.id, name: editedName, font_family: 'comic-sans' });
+  check('update_org rechaza una fuente fuera de la lista', Boolean(badFontErr) || badFont?.error === 'fuente_invalida');
+  const { error: badSizeErr, data: badSize } = await invoke(admin, { action: 'update_org', id: created.organization.id, name: editedName, font_size: 30 });
+  check('update_org rechaza un tamaño fuera de 14 a 18', Boolean(badSizeErr) || badSize?.error === 'tamano_invalido');
+  const { data: keep } = await invoke(admin, { action: 'update_org', id: created.organization.id, name: editedName, color_primary: '#111111', color_accent: '#222222' });
+  check('update_org sin fuente ni logo de EventPlus no los borra', keep?.organization?.font_family === 'montserrat' && keep?.organization?.show_eventplus_portal === false);
+  check('guardar sin cambiar el nombre no cambia el link', keep?.organization?.slug === `${slug}-editado`, keep?.organization?.slug);
+  const clash = await errorCode(await invoke(admin, { action: 'update_org', id: created.organization.id, name: 'StartCo' }));
+  check('update_org no deja usar el nombre (link) de otra organizacion', clash === 'ya_existe_una_organizacion_con_ese_nombre', clash);
+  const noName = await errorCode(await invoke(admin, { action: 'update_org', id: created.organization.id, name: '¡¡!!' }));
+  check('update_org rechaza un nombre sin letras ni numeros', noName === 'nombre_invalido', noName);
 
   // Logo y favicon: el admin no es "team" de esta organizacion, asi que si funcionan es
   // porque pasan por service_role adentro de la funcion, no por una policy de storage.
@@ -135,7 +174,7 @@ if (created?.organization) {
 if (nonAdmin) {
   const { data: d1, error: e1 } = await invoke(nonAdmin, { action: 'list_orgs' });
   check('list_orgs rechaza a un usuario de equipo normal', !!e1 || d1?.error === 'no_autorizado', e1?.message || d1?.error);
-  const { data: d2, error: e2 } = await invoke(nonAdmin, { action: 'update_org', id: 'x', name: 'x', slug: 'x' });
+  const { data: d2, error: e2 } = await invoke(nonAdmin, { action: 'update_org', id: 'x', name: 'x' });
   check('update_org rechaza a un usuario de equipo normal', !!e2 || d2?.error === 'no_autorizado', e2?.message || d2?.error);
 }
 
@@ -159,9 +198,9 @@ if (addResult?.password) {
 // create_org con el email de equipo de un admin de plataforma existente: se tiene que
 // rechazar SIN dejar una organizacion huerfana (sin nadie que pueda entrar a ella).
 {
-  const orphanSlug = `${tag}-orphan`;
+  const orphanSlug = `huerfana-${tag}`;
   const { data, error } = await invoke(admin, {
-    action: 'create_org', name: 'x', slug: orphanSlug,
+    action: 'create_org', name: `Huérfana ${tag}`,
     event: { name: 'x', start: '2027-01-01', end: '2027-01-02' },
     team: { email: adminEmail },
   });
@@ -170,6 +209,6 @@ if (addResult?.password) {
   check('ese rechazo no deja una organización huérfana creada', orphanOrg === null);
 }
 
-console.log(`\nQuedaron creados (no se borran solos): organizacion "${slug}", equipo "${teamEmail}", admin "${newAdminEmail}".`);
+console.log(`\nQuedaron creados (no se borran solos): organizacion "${slug}-editado", equipo "${teamEmail}", admin "${newAdminEmail}".`);
 console.log(failed ? `\n${failed} pruebas fallaron` : '\nTodas las pruebas pasaron');
 process.exit(failed ? 1 : 0);

@@ -1,13 +1,92 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { X, Download, Loader2, AlertCircle, CheckCircle2, Copy } from 'lucide-react';
+import { X, Download, Loader2, AlertCircle, CheckCircle2, Copy, Moon, Sun } from 'lucide-react';
 import { TIER_COLORS, STAGES, initialsOf } from './lib/catalog.js';
 import { useStore, useSignedUrl, signedUrl, hasFile } from './lib/store.jsx';
 import { isHex, isLight, onColor } from './lib/color.js';
+import { useTheme, setTheme } from './lib/theme.js';
+import wordmarkOnDark from './assets/eventplus/wordmark-on-dark.svg';
+import wordmarkOnLight from './assets/eventplus/wordmark-on-light.svg';
+import isotypeOnDark from './assets/eventplus/isotype-on-dark.svg';
+import { useTenant } from './lib/tenant.jsx';
 
-export const Pill = ({ children, color = '#0F1419', bg = '#E4E0D7', className = '' }) => (
-  <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium whitespace-nowrap ${className}`}
-    style={{ color, background: bg }}>{children}</span>
-);
+// Estados con el estilo de EventPlus (color + su lavado), que cambian con el modo claro u
+// oscuro: neutral, ok (verde), warn (amarillo) y danger (rojo). Ver .tone-* en index.css.
+// Los colores fijos de antes (bg/color en hex) se traducen a su tono.
+const TONE_BY_BG = { '#F1ECDF': 'neutral', '#E4E0D7': 'neutral', '#D4E5DB': 'ok', '#FFE4D6': 'warn', '#FDE2E2': 'danger' };
+export const Pill = ({ children, tone, color, bg, className = '' }) => {
+  const t = tone || TONE_BY_BG[bg] || (bg ? null : 'neutral');
+  return (
+    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium whitespace-nowrap ${t ? `tone-${t}` : ''} ${className}`}
+      style={t ? undefined : { color, background: bg }}>{children}</span>
+  );
+};
+
+// Pantalla de carga (cuando carga una pantalla entera, no una tarjeta): el logo de EventPlus
+// tenue con una franja de luz que lo recorre mostrando sus colores. Sigue el modo claro u
+// oscuro. Con "reducir movimiento" el logo queda quieto y entero (ver .ep-loader en index.css).
+export function LoadingScreen({ label = 'Cargando…' }) {
+  const src = useTheme() === 'dark' ? wordmarkOnDark : wordmarkOnLight;
+  return (
+    <div className="min-h-dvh app-bg flex items-center justify-center p-6" role="status" aria-live="polite">
+      <div className="ep-loader">
+        <img src={src} alt="" className="ep-loader-base" />
+        <img src={src} alt="" className="ep-loader-shine" />
+      </div>
+      <span className="sr-only">{label}</span>
+    </div>
+  );
+}
+
+// Carga dentro de una tarjeta o seccion: un spinner, nunca el texto "Cargando". El texto
+// queda solo para lectores de pantalla.
+export function Spinner({ label = 'Cargando', className = '' }) {
+  return (
+    <div className={`flex justify-center py-4 text-stone-500 ${className}`} role="status" aria-live="polite">
+      <Loader2 size={20} className="animate-spin" aria-hidden="true" />
+      <span className="sr-only">{label}</span>
+    </div>
+  );
+}
+
+// Logo de EventPlus. onDark: true/false segun el fondo donde va; sin pasarlo, sigue el modo
+// claro u oscuro de la app.
+export function EventplusLogo({ onDark, className = 'h-5' }) {
+  const dark = useTheme() === 'dark';
+  const src = (onDark ?? dark) ? wordmarkOnDark : wordmarkOnLight;
+  return <img src={src} alt="EventPlus" className={`w-auto flex-shrink-0 ${className}`} />;
+}
+
+// Logo de la organizacion (fondo blanco de verdad: los logos suelen venir pensados para
+// blanco), o su inicial sobre el color de acento si no subio logo. Sin organizacion, el
+// isotipo de EventPlus.
+export function BrandMark({ size = 36 }) {
+  const { name, logoUrl } = useTenant();
+  const box = { width: size, height: size };
+  if (logoUrl) return <img src={logoUrl} alt={name || 'Logo'} style={box} className="rounded-md object-contain flex-shrink-0 bg-[#fff] p-0.5" />;
+  if (name) return <div style={box} className="accent-bg rounded-md flex items-center justify-center flex-shrink-0 font-display" aria-hidden="true">{name[0].toUpperCase()}</div>;
+  // #080808 fijo a proposito: es el fondo de marca de EventPlus para el isotipo claro, igual
+  // en modo claro y oscuro (como el blanco de verdad detras de un logo).
+  return (
+    <div style={box} className="rounded-md flex items-center justify-center flex-shrink-0 bg-[#080808]" aria-hidden="true">
+      <img src={isotypeOnDark} alt="" className="w-[62%] h-auto" />
+    </div>
+  );
+}
+
+// Switch de modo claro / oscuro. onInk: va sobre el color de la sidebar.
+export function ThemeToggle({ onInk = false, className = '' }) {
+  const dark = useTheme() === 'dark';
+  return (
+    <button type="button" role="switch" aria-checked={dark} onClick={() => setTheme(dark ? 'light' : 'dark')}
+      title={dark ? 'Pasar a modo claro' : 'Pasar a modo oscuro'} aria-label="Modo oscuro"
+      className={`relative inline-flex items-center w-12 h-7 rounded-full flex-shrink-0 transition-colors border ${onInk ? 'on-ink-line on-ink-overlay' : 'cream-border bg-stone-100'} ${className}`}>
+      <span className={`absolute top-0.5 w-[22px] h-[22px] rounded-full flex items-center justify-center transition-all shadow-sm
+        ${dark ? 'left-[calc(100%-24px)] accent-bg' : 'left-0.5 bg-[#fff] text-[#080808]'}`}>
+        {dark ? <Moon size={12} strokeWidth={2.2} /> : <Sun size={12} strokeWidth={2.2} />}
+      </span>
+    </button>
+  );
+}
 
 export const TierPill = ({ tier, size = 'sm' }) => {
   const c = TIER_COLORS[tier] || TIER_COLORS.Founders;
@@ -29,38 +108,40 @@ export const StageDot = ({ stage }) => {
 };
 
 export const Card = ({ children, className = '', ...rest }) => (
-  <div className={`bg-white rounded-2xl border cream-border min-w-0 ${className}`} {...rest}>{children}</div>
+  <div className={`bg-white rounded-3xl border cream-border min-w-0 ${className}`} {...rest}>{children}</div>
 );
 
 export const IconButton = ({ Icon, onClick, label, disabled }) => (
   <button type="button" onClick={onClick} title={label} aria-label={label} disabled={disabled}
-    className="w-8 h-8 rounded-full hover:bg-stone-200 inline-flex items-center justify-center transition-colors flex-shrink-0 disabled:opacity-40 disabled:hover:bg-transparent">
+    className="w-8 h-8 rounded-md hover:bg-stone-200 inline-flex items-center justify-center transition-colors flex-shrink-0 disabled:opacity-40 disabled:hover:bg-transparent">
     <Icon size={16} className="text-stone-700" />
   </button>
 );
 
+// Botones de EventPlus: el principal es el verde de EventPlus "lavado" (al 20%) con borde y
+// texto verdes, nunca un relleno solido, y no cambia con la marca de la organizacion (un
+// acento oscuro lo dejaba invisible); el secundario, una superficie con borde.
 const BTN = {
-  primary: 'accent-bg hover:opacity-90 max-sm:min-h-[44px]',
-  dark: 'ink-bg hover:opacity-90',
-  ghost: 'border cream-border bg-white hover:bg-stone-50 text-stone-800',
-  danger: 'border border-red-200 bg-white text-red-700 hover:bg-red-50',
+  primary: 'ep-wash max-sm:min-h-[44px]',
+  ghost: 'btn-secondary',
+  danger: 'tone-danger border border-current hover:brightness-110',
 };
 export const Button = ({ kind = 'ghost', size = 'md', Icon, children, className = '', busy, disabled, ...rest }) => (
   <button type="button" disabled={disabled || busy}
-    className={`rounded-full font-medium inline-flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50 disabled:cursor-not-allowed
-      ${size === 'sm' ? 'px-3 py-1.5 text-xs' : 'px-4 py-2 text-sm'} ${BTN[kind]} ${className}`} {...rest}>
-    {busy ? <Loader2 size={size === 'sm' ? 11 : 13} className="animate-spin" /> : Icon && <Icon size={size === 'sm' ? 11 : 13} />}
+    className={`rounded-md font-semibold inline-flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50 disabled:cursor-not-allowed
+      ${size === 'sm' ? 'min-h-[32px] px-3 py-1 text-xs' : 'min-h-[36px] px-3.5 py-1.5 text-sm'} ${BTN[kind]} ${className}`} {...rest}>
+    {busy ? <Loader2 size={size === 'sm' ? 12 : 14} className="animate-spin" /> : Icon && <Icon size={size === 'sm' ? 12 : 14} />}
     {children}
   </button>
 );
 
 export const Label = ({ children }) => (
-  <div className="text-[13px] text-stone-500">{children}</div>
+  <div className="text-[0.8125rem] text-stone-500">{children}</div>
 );
 
 export const Field = ({ label, value, mono }) => (
   <div className="min-w-0">
-    <div className="text-[13px] text-stone-500 mb-1">{label}</div>
+    <div className="text-[0.8125rem] text-stone-500 mb-1">{label}</div>
     <div className={`text-sm ink break-words ${mono ? 'font-mono' : ''}`}>{value || <span className="text-stone-500">Sin dato</span>}</div>
   </div>
 );
@@ -75,27 +156,41 @@ export const Stat = ({ label, value }) => (
 export const Input = ({ label, className = '', ...rest }) => (
   <label className={`block ${className}`}>
     {label && <span className="block text-xs font-medium text-stone-600 mb-1">{label}</span>}
-    <input className="w-full px-3 py-2 bg-white border cream-border rounded-lg text-sm outline-none focus:border-stone-400" {...rest} />
+    <input className="field w-full min-h-[36px] px-3 py-1.5 rounded-md text-sm outline-none" {...rest} />
   </label>
 );
 
 export const Select = ({ label, options, className = '', ...rest }) => (
   <label className={`block ${className}`}>
     {label && <span className="block text-xs font-medium text-stone-600 mb-1">{label}</span>}
-    <select className="w-full px-3 py-2 bg-white border cream-border rounded-lg text-sm outline-none focus:border-stone-400" {...rest}>
+    <select className="field w-full min-h-[36px] px-3 py-1.5 rounded-md text-sm outline-none" {...rest}>
       {options.map((o) => (typeof o === 'string' ? <option key={o} value={o}>{o}</option> : <option key={o.value} value={o.value}>{o.label}</option>))}
     </select>
   </label>
 );
 
-// Debajo de un selector de color de marca: muestra como se lee el texto encima del color y,
-// si es claro, avisa que la app ajusta los textos a oscuro (ver brandVars en tenant.jsx).
-export function ColorHint({ color }) {
-  if (!isHex(color)) return null;
+// Selector de un color de marca: muestra cuadrada (abre el selector del navegador), el valor
+// en hexadecimal para escribirlo o pegarlo, y una muestra de como se lee el texto encima. Si
+// el color es claro, avisa que la app ajusta los textos a oscuro (brandVars en tenant.jsx).
+// name va en las etiquetas para lectores de pantalla; el texto visible lo pone quien lo usa.
+const hex6 = (c) => (/^#[0-9a-f]{3}$/i.test(c) ? `#${c.slice(1).split('').map((x) => x + x).join('')}` : c);
+export function ColorField({ name, value, onChange }) {
+  const valid = isHex(value);
   return (
-    <div className="mt-1.5 flex items-start gap-1.5 text-[11px] text-stone-500 leading-snug">
-      <span className="px-1.5 rounded font-semibold flex-shrink-0 border cream-border" style={{ background: color, color: onColor(color) }}>Aa</span>
-      {isLight(color) && <span>Color claro: los textos encima y los títulos se muestran oscuros para que se lean.</span>}
+    <div>
+      <div className="flex items-center gap-2">
+        <input type="color" aria-label={`Elegir ${name.toLowerCase()}`} value={valid ? hex6(value).toLowerCase() : '#000000'}
+          onChange={(e) => onChange(e.target.value)} className="color-swatch w-9 h-9 rounded-md border cream-border bg-white flex-shrink-0" />
+        <input aria-label={`${name} en hexadecimal`} value={value} maxLength={7} spellCheck={false}
+          onChange={(e) => onChange(e.target.value.startsWith('#') ? e.target.value : `#${e.target.value}`)}
+          className={`field w-28 min-h-[36px] px-2.5 py-1.5 rounded-md text-sm font-mono outline-none ${valid ? '' : '!border-red-500'}`} />
+        {valid && (
+          <span title="Así se lee un texto encima de este color" className="px-2 min-h-[28px] inline-flex items-center rounded text-xs font-semibold border cream-border flex-shrink-0"
+            style={{ background: value, color: onColor(value) }}>Texto</span>
+        )}
+      </div>
+      {!valid && <p className="mt-1 text-xs text-red-700">Escribe un color como #33CA75.</p>}
+      {valid && isLight(value) && <p className="mt-1 text-xs text-stone-500 leading-snug">Color claro: los textos encima y los títulos se muestran oscuros para que se lean.</p>}
     </div>
   );
 }
@@ -103,7 +198,7 @@ export function ColorHint({ color }) {
 export const Textarea = ({ label, className = '', ...rest }) => (
   <label className={`block ${className}`}>
     {label && <span className="block text-xs font-medium text-stone-600 mb-1">{label}</span>}
-    <textarea className="w-full px-3 py-2 bg-white border cream-border rounded-lg text-sm outline-none focus:border-stone-400 resize-y" rows={3} {...rest} />
+    <textarea className="field w-full px-3 py-2 rounded-md text-sm outline-none resize-y" rows={3} {...rest} />
   </label>
 );
 
@@ -114,8 +209,8 @@ export function Modal({ title, onClose, children, footer }) {
     return () => document.removeEventListener('keydown', onKey);
   }, [onClose]);
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40 p-0 sm:p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div role="dialog" aria-modal="true" aria-label={title} className="bg-white w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl shadow-xl max-h-[92vh] flex flex-col">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 p-0 sm:p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div role="dialog" aria-modal="true" aria-label={title} className="bg-white border cream-border w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[92dvh] flex flex-col">
         <div className="px-5 py-4 border-b cream-border flex items-center gap-3">
           <div className="font-display text-lg ink flex-1">{title}</div>
           <IconButton Icon={X} label="Cerrar" onClick={onClose} />
@@ -127,7 +222,7 @@ export function Modal({ title, onClose, children, footer }) {
   );
 }
 
-function CopyRow({ label, value }) {
+export function CopyRow({ label, value }) {
   const [copied, setCopied] = useState(false);
   const copy = async () => {
     try {
@@ -140,7 +235,7 @@ function CopyRow({ label, value }) {
     <div>
       <span className="block text-xs font-medium text-stone-600 mb-1">{label}</span>
       <div className="flex items-center gap-2">
-        <div className="flex-1 px-3 py-2 bg-stone-50 border cream-border rounded-lg text-sm font-mono truncate select-all">{value}</div>
+        <div className="flex-1 px-3 py-2 bg-stone-50 border cream-border rounded-md text-sm font-mono truncate select-all">{value}</div>
         <IconButton Icon={copied ? CheckCircle2 : Copy} label={`Copiar ${label.toLowerCase()}`} onClick={copy} />
       </div>
     </div>
@@ -165,10 +260,12 @@ export function Toast() {
   const { toast } = useStore();
   if (!toast) return null;
   const err = toast.kind === 'error';
+  // El de error es rojo solido con texto blanco en los dos modos: bg-red-700 cambia con .dark
+  // (en oscuro es el rojo para leer como texto, claro) y el blanco encima dejaba de leerse.
   return (
     <div role="status" aria-live="polite" className="fixed z-[60] bottom-4 left-1/2 -translate-x-1/2 w-[calc(100%-2rem)] max-w-md">
-      <div className={`px-4 py-3 rounded-xl shadow-lg text-sm flex items-start gap-2.5 ${err ? 'bg-red-700 text-white' : 'ink-bg'}`}>
-        {err ? <AlertCircle size={16} className="mt-0.5 flex-shrink-0" /> : <CheckCircle2 size={16} className="mt-0.5 flex-shrink-0 text-emerald-300" />}
+      <div className={`px-4 py-3 rounded-xl shadow-2xl text-sm flex items-start gap-2.5 ${err ? 'bg-[#B42318] text-[#fff]' : 'ink-bg border on-ink-line'}`}>
+        {err ? <AlertCircle size={16} className="mt-0.5 flex-shrink-0" /> : <CheckCircle2 size={16} className="mt-0.5 flex-shrink-0" style={{ color: 'var(--tenant-accent-on-ink)' }} />}
         <span>{toast.text}</span>
       </div>
     </div>
@@ -178,7 +275,7 @@ export function Toast() {
 const AV = { 7: 'w-7 h-7', 8: 'w-8 h-8', 9: 'w-9 h-9', 10: 'w-10 h-10' };
 // brand: 'ink' | 'accent' pinta con el color de la organizacion (y el texto que contrasta).
 export const Avatar = ({ name, size = 8, color, brand, className = '' }) => (
-  <div className={`${AV[size]} rounded-full flex items-center justify-center text-xs font-semibold flex-shrink-0 ${brand ? `${brand}-bg` : color ? 'text-white' : 'bg-stone-200 text-stone-700'} ${className}`}
+  <div className={`${AV[size]} rounded-full flex items-center justify-center text-xs font-semibold flex-shrink-0 ${brand ? `${brand}-bg` : color ? 'text-[#fff]' : 'bg-stone-200 text-stone-700'} ${className}`}
     style={color ? { background: color } : {}}>{initialsOf(name)}</div>
 );
 
@@ -186,10 +283,12 @@ export const Avatar = ({ name, size = 8, color, brand, className = '' }) => (
 export function SponsorLogo({ sponsor, size = 'md' }) {
   const url = useSignedUrl(sponsor.logo_path);
   const dims = { sm: 'w-7 h-7 text-xs rounded-md', md: 'w-9 h-9 text-xs rounded-md', lg: 'w-12 h-12 text-sm rounded-lg', xl: 'w-16 h-16 text-lg rounded-xl' }[size];
-  if (url) return <img src={url} alt={`Logo de ${sponsor.name}`} className={`${dims} object-contain bg-white border cream-border flex-shrink-0`} />;
+  // Fondo blanco de verdad (no el de la tarjeta): los logos suelen venir pensados para blanco.
+  if (url) return <img src={url} alt={`Logo de ${sponsor.name}`} className={`${dims} object-contain bg-[#fff] border cream-border flex-shrink-0`} />;
+  const c = TIER_COLORS[sponsor.tier] || TIER_COLORS.Founders;
   return (
-    <div className={`${dims} font-semibold flex items-center justify-center text-white flex-shrink-0`}
-      style={{ background: (TIER_COLORS[sponsor.tier] || TIER_COLORS.Founders).bg }}>{sponsor.initials}</div>
+    <div className={`${dims} font-semibold flex items-center justify-center flex-shrink-0`}
+      style={{ background: c.bg, color: c.fg }}>{sponsor.initials}</div>
   );
 }
 
@@ -233,5 +332,5 @@ export function useBusy() {
 }
 
 export const Empty = ({ children }) => (
-  <div className="text-sm text-stone-500 text-center py-10 px-4 border border-dashed cream-border rounded-xl">{children}</div>
+  <div className="text-sm text-stone-500 text-center py-10 px-4 border border-dashed cream-border rounded-2xl">{children}</div>
 );

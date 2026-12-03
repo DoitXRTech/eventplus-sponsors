@@ -50,17 +50,17 @@ function Header({ s, setView }) {
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <select value={s.stage} onChange={(e) => setStage(e.target.value)} aria-label="Etapa" className="px-3 py-2 text-sm border cream-border rounded-full bg-white outline-none">
+          <select value={s.stage} onChange={(e) => setStage(e.target.value)} aria-label="Etapa" className="field px-3 min-h-[36px] py-1.5 text-sm rounded-md outline-none">
             {STAGES.map((st) => <option key={st.key} value={st.key}>{st.label}</option>)}
           </select>
-          {next && <Button kind="dark" size="sm" Icon={ChevronRight} onClick={() => setStage(next.key)}>Avanzar a {next.label}</Button>}
+          {next && <Button kind="primary" size="sm" Icon={ChevronRight} onClick={() => setStage(next.key)}>Avanzar a {next.label}</Button>}
           <Button size="sm" Icon={ExternalLink} onClick={() => setView({ name: 'portal', id: s.id })}>Ver portal</Button>
         </div>
       </div>
       <div className="mt-5 flex gap-1" aria-label={`Etapa ${idx + 1} de ${STAGES.length}`}>
         {STAGES.map((st, i) => (
           <div key={st.key} className="flex-1 min-w-0">
-            <div className="h-1.5 rounded-full" style={{ background: i <= idx ? st.color : '#E7E2D8' }} />
+            <div className="h-1.5 rounded-full" style={{ background: i <= idx ? st.color : 'var(--track)' }} />
             <div className={`text-xs mt-1.5 truncate hidden sm:block ${i === idx ? 'ink font-medium' : 'text-stone-500'}`}>{st.label}</div>
           </div>
         ))}
@@ -249,7 +249,7 @@ function AssetRow({ a, s }) {
             {a.status === 'aprobado' && a.reviewed_at && ` · aprobada el ${fmtDate(a.reviewed_at)}`}
           </div>
         </div>
-        <Pill bg={st.bg} color={st.fg}>{st.label}</Pill>
+        <Pill tone={st.tone}>{st.label}</Pill>
         <DownloadButton path={a.file_path} />
         {a.status === 'produccion' && <Button size="sm" Icon={Send} onClick={send}>Enviar a aprobación</Button>}
         {(a.status === 'produccion' || a.status === 'cambios') && <FileButton size="sm" Icon={Upload} busy={busy} onFile={resubmit}>{a.status === 'cambios' ? 'Subir corrección' : 'Subir archivo'}</FileButton>}
@@ -327,7 +327,7 @@ function Contract({ s }) {
           <Select label="Estado" value={s.contract_status} onChange={(e) => upd({ contract_status: e.target.value }, 'Estado del contrato actualizado')} options={CONTRACT_STATUSES} />
         </div>
         {s.contract_status !== 'Firmado'
-          ? <Button kind="dark" size="sm" Icon={CheckCircle2} onClick={() => upd({ contract_status: 'Firmado' }, 'Contrato marcado como firmado')}>Marcar como firmado</Button>
+          ? <Button kind="primary" size="sm" Icon={CheckCircle2} onClick={() => upd({ contract_status: 'Firmado' }, 'Contrato marcado como firmado')}>Marcar como firmado</Button>
           : <div className="text-sm text-emerald-800 inline-flex items-center gap-1.5"><CheckCircle2 size={14} /> Firmado {s.contract_signed_at ? `el ${fmtDate(s.contract_signed_at)}` : ''}</div>}
         <div>
           <Label>Archivos del contrato</Label>
@@ -347,7 +347,7 @@ function Contract({ s }) {
 }
 
 /* ---------- Propuesta ---------- */
-const PROPOSAL_STATUS = { enviada: ['Esperando al cliente', '#FFE4D6', '#B33609'], aprobada: ['Aprobada', '#D4E5DB', '#1B4332'], cambios: ['Cambios pedidos', '#FDE2E2', '#B42318'] };
+const PROPOSAL_STATUS = { enviada: ['Esperando al cliente', 'warn'], aprobada: ['Aprobada', 'ok'], cambios: ['Cambios pedidos', 'danger'] };
 
 function NewProposalModal({ s, onClose }) {
   const { me, run, notify } = useStore();
@@ -384,7 +384,7 @@ function Proposal({ s }) {
         <div className="font-display text-lg ink">Versión actual</div>
         {p ? (
           <>
-            <div className="flex items-center gap-2 flex-wrap"><span className="font-display text-3xl ink">v{p.version}</span><Pill bg={st[1]} color={st[2]}>{st[0]}</Pill></div>
+            <div className="flex items-center gap-2 flex-wrap"><span className="font-display text-3xl ink">v{p.version}</span><Pill tone={st[1]}>{st[0]}</Pill></div>
             <div className="text-xs text-stone-500">Enviada el {fmtDate(p.created_at)}{p.author_name ? ` por ${p.author_name}` : ''}{p.reviewed_at ? ` · revisada el ${fmtDate(p.reviewed_at)}` : ''}</div>
             {p.note && <p className="text-sm text-stone-800 whitespace-pre-wrap">{p.note}</p>}
           </>
@@ -403,7 +403,7 @@ function Proposal({ s }) {
                   <div className="text-sm ink">v{v.version} <span className="text-xs text-stone-500">· {fmtDate(v.created_at)}</span></div>
                   {v.note && <div className="text-xs text-stone-600 line-clamp-2">{v.note}</div>}
                 </div>
-                <Pill bg={PROPOSAL_STATUS[v.status][1]} color={PROPOSAL_STATUS[v.status][2]}>{PROPOSAL_STATUS[v.status][0]}</Pill>
+                <Pill tone={PROPOSAL_STATUS[v.status][1]}>{PROPOSAL_STATUS[v.status][0]}</Pill>
                 <DownloadButton path={v.file_path} />
               </div>
             ))}
@@ -445,11 +445,6 @@ function Legal({ s }) {
         <Card className="p-5 sm:p-6">
           <div className="font-display text-lg ink mb-3">Documentos legales</div>
           <DocumentList sponsor={s} kind="legal" folder="legal" canUpload empty="El cliente todavía no subió documentos (RUT, cámara de comercio)." />
-        </Card>
-        <Card className="p-5 sm:p-6">
-          <div className="flex items-center gap-2 mb-2"><div className="font-display text-lg ink flex-1">Contactos en HubSpot</div><Pill bg="#F1ECDF" color="#6B5F4F">Datos de ejemplo</Pill></div>
-          <div className="text-sm text-stone-700">{s.hubspot_contacts} contactos</div>
-          <div className="flex flex-wrap gap-1 mt-2">{s.hubspot_segments.map((x) => <Pill key={x} bg="#F1ECDF" color="#6B5F4F">{x}</Pill>)}</div>
         </Card>
       </div>
     </div>

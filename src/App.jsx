@@ -1,12 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  LayoutDashboard, Users, ClipboardCheck, ExternalLink, Settings, Search, Plus, Layers, Sparkles, LogOut, Menu, X, Loader2, AlertCircle, ArrowLeft,
+  LayoutDashboard, Users, ClipboardCheck, ExternalLink, Settings, Search, Plus, Layers, LogOut, Menu, X, Loader2, AlertCircle, ArrowLeft,
 } from 'lucide-react';
 import { supabase, configured } from './lib/supabase.js';
 import { StoreProvider, useStore, leaveOrg } from './lib/store.jsx';
 import { TenantProvider, useTenant } from './lib/tenant.jsx';
 import { stripDiacritics } from './lib/catalog.js';
-import { Button, Input, SponsorLogo, Toast } from './ui.jsx';
+import { Button, Input, SponsorLogo, Toast, EventplusLogo, ThemeToggle, BrandMark, LoadingScreen } from './ui.jsx';
 import Dashboard from './views/Dashboard.jsx';
 import PipelineKanban from './views/Pipeline.jsx';
 import SponsorsList from './views/SponsorsList.jsx';
@@ -36,20 +36,11 @@ function useHashView() {
   return [view, setView];
 }
 
-/* ---------- Marca: logo del tenant si hay, si no el icono de siempre ---------- */
-function BrandMark({ size = 36, iconSize = 16 }) {
-  const { name, logoUrl } = useTenant();
-  if (logoUrl) return <img src={logoUrl} alt={name} style={{ width: size, height: size }} className="rounded-md object-contain flex-shrink-0 bg-white" />;
-  return (
-    <div className="accent-bg rounded-md flex items-center justify-center flex-shrink-0" style={{ width: size, height: size }}>
-      <Sparkles size={iconSize} strokeWidth={2.4} />
-    </div>
-  );
-}
-
 /* ---------- Login ---------- */
+// Con organizacion: su logo y nombre arriba y, si el admin lo deja activado, "by EventPlus"
+// abajo. Sin organizacion (raiz, admin de plataforma): la marca es EventPlus.
 function Login() {
-  const { name } = useTenant();
+  const { name, showEventplusLogin } = useTenant();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
@@ -62,15 +53,23 @@ function Login() {
     if (err) setError(/invalid/i.test(err.message) ? 'Email o clave incorrectos.' : 'No se pudo entrar. Intenta de nuevo.');
   };
   return (
-    <div className="min-h-dvh flex items-center justify-center p-4 font-body" style={{ background: '#F5F2EC' }}>
-      <form onSubmit={submit} className="w-full max-w-sm bg-white rounded-2xl border cream-border p-6 sm:p-8 space-y-4">
-        <div className="flex items-center gap-2">
-          <BrandMark size={36} />
-          <div>
-            <div className="font-display text-xl leading-tight ink">{name || 'Patrocinios'}</div>
-            {name && <div className="text-[13px] text-stone-500">Patrocinios</div>}
+    <div className="min-h-dvh flex flex-col items-center justify-center gap-5 p-4 font-body app-bg relative">
+      <div className="absolute top-4 right-4"><ThemeToggle /></div>
+      <form onSubmit={submit} className="w-full max-w-sm bg-white rounded-3xl border cream-border p-6 sm:p-8 space-y-4">
+        {name ? (
+          <div className="flex items-center gap-2.5">
+            <BrandMark size={40} />
+            <div className="min-w-0">
+              <div className="font-display text-xl leading-tight ink truncate">{name}</div>
+              <div className="text-[0.8125rem] text-stone-500">Patrocinios</div>
+            </div>
           </div>
-        </div>
+        ) : (
+          <div className="flex items-end gap-2">
+            <EventplusLogo className="h-6" />
+            <span className="text-[0.8125rem] text-stone-500 leading-none pb-0.5">Patrocinios</span>
+          </div>
+        )}
         <div>
           <h1 className="font-display text-2xl ink">Inicia sesión</h1>
           <p className="text-sm text-stone-600 mt-1">Usa el email y la clave que te dio {name || 'tu compañía'}.</p>
@@ -78,25 +77,51 @@ function Login() {
         <Input label="Email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
         <Input label="Clave" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
         {error && <div className="text-sm text-red-700 flex items-center gap-1.5"><AlertCircle size={14} /> {error}</div>}
-        <button type="submit" disabled={busy} className="w-full accent-bg rounded-full py-2.5 text-sm font-medium inline-flex items-center justify-center gap-2 disabled:opacity-60">
+        <button type="submit" disabled={busy} className="w-full ep-wash rounded-md min-h-[40px] text-sm font-semibold inline-flex items-center justify-center gap-2 disabled:opacity-60">
           {busy && <Loader2 size={14} className="animate-spin" />} Entrar
         </button>
         <p className="text-xs text-stone-500">¿No tienes acceso? Escríbele a {name ? `tu contacto en ${name}` : 'quien te dio la cuenta'}.</p>
       </form>
+      {name && showEventplusLogin && <ByEventplus />}
     </div>
   );
 }
 
+// "by EventPlus" con el logo: este es un modulo de EventPlus.
+const ByEventplus = ({ className = '' }) => (
+  <a href="https://www.eventplus.app/" target="_blank" rel="noreferrer" className={`inline-flex items-center gap-2 text-xs text-stone-500 hover:text-stone-700 rounded-md px-1 ${className}`}>
+    by <EventplusLogo className="h-4" />
+  </a>
+);
+
 const Centered = ({ children }) => (
-  <div className="min-h-dvh flex items-center justify-center p-6 font-body text-center" style={{ background: '#F5F2EC' }}>
+  <div className="min-h-dvh flex items-center justify-center p-6 font-body text-center app-bg">
     <div className="max-w-md space-y-3">{children}</div>
   </div>
 );
 
+// Nombre de la organizacion con su logo (o la inicial sobre su color de acento).
+function OrgBlock({ size = 32, muted = 'text-stone-500' }) {
+  const { name } = useTenant();
+  return (
+    <div className="flex items-center gap-2.5 min-w-0">
+      <BrandMark size={size} />
+      <div className="flex-1 min-w-0">
+        <div className="font-display text-[0.9375rem] leading-tight truncate">{name || 'Patrocinios'}</div>
+        {name && <div className={`text-xs ${muted}`}>Patrocinios</div>}
+      </div>
+    </div>
+  );
+}
+
 /* ---------- Sidebar (fijo en escritorio, cajon en movil) ---------- */
+// Como EventPlus: la sidebar sigue el modo claro u oscuro (no el color de la organizacion, que
+// con un color claro dejaba mal el logo de EventPlus), con un panel interior. Arriba el logo
+// de EventPlus y, abajo (sobre la persona), el de la organizacion. Si el admin apago el logo
+// de EventPlus para esta organizacion, arriba va directo el de la organizacion.
 function Sidebar({ view, setView, open, onClose }) {
   const { data, me } = useStore();
-  const { name } = useTenant();
+  const { showEventplusPortal } = useTenant();
   const pending = data.sponsors.reduce((n, s) => n + s.pendingApprovals, 0);
   const items = [
     { key: 'dashboard', label: 'Dashboard', Icon: LayoutDashboard },
@@ -109,42 +134,50 @@ function Sidebar({ view, setView, open, onClose }) {
   return (
     <>
       {open && <div className="fixed inset-0 z-40 bg-black/40 lg:hidden" onClick={onClose} />}
-      <aside className={`w-64 lg:w-60 ink-bg flex flex-col h-dvh fixed lg:sticky top-0 left-0 z-50 lg:z-auto transition-transform
+      <aside className={`w-64 lg:w-60 app-bg flex flex-col h-dvh fixed lg:sticky top-0 left-0 z-50 lg:z-auto transition-transform p-2.5
         ${open ? 'translate-x-0' : '-translate-x-full'} lg:translate-x-0`}>
-        <div className="px-5 pt-6 pb-4 border-b on-ink-line flex items-center gap-2">
-          <BrandMark size={32} />
-          <div className="flex-1 min-w-0">
-            <div className="font-display text-lg leading-tight truncate">{name || 'Patrocinios'}</div>
-            {name && <div className="text-[13px] on-ink-muted">Patrocinios</div>}
-          </div>
-          <button className="lg:hidden on-ink-item rounded-md p-1" onClick={onClose} aria-label="Cerrar menú"><X size={18} /></button>
-        </div>
-        <nav className="flex-1 px-2 py-4 space-y-0.5 overflow-y-auto scrollbar-thin">
-          {items.map(({ key, label, Icon, badge }) => (
-            <button key={key} onClick={() => go(key)}
-              className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors
-                ${view.name === key || (key === 'sponsors' && view.name === 'sponsor') ? 'on-ink-active' : 'on-ink-item'}`}>
-              <Icon size={16} strokeWidth={1.8} />
-              <span className="flex-1 text-left">{label}</span>
-              {badge && <span className="text-xs accent-bg px-1.5 rounded-full font-semibold min-w-[18px] text-center">{badge}</span>}
-            </button>
-          ))}
-          <button onClick={() => go('settings')}
-            className={`mt-4 w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm ${view.name === 'settings' ? 'on-ink-active' : 'on-ink-item'}`}>
-            <Settings size={16} strokeWidth={1.8} /><span>Configuración</span>
-          </button>
-        </nav>
-        <div className="border-t on-ink-line p-3">
-          <div className="flex items-center gap-2.5 px-2 py-1.5">
-            <div className="w-8 h-8 rounded-full accent-bg flex items-center justify-center text-xs font-semibold">
-              {me.full_name.split(/\s+/).map((p) => p[0]).slice(0, 2).join('').toUpperCase()}
-            </div>
+        <div className="flex-1 flex flex-col min-h-0 rounded-xl bg-white border cream-border text-stone-900 overflow-hidden">
+          <div className="px-4 pt-5 pb-4 flex items-center gap-2 min-h-[64px]">
             <div className="flex-1 min-w-0">
-              <div className="text-sm truncate">{me.full_name}</div>
-              <div className="text-xs on-ink-muted truncate">{me.title}</div>
+              {showEventplusPortal
+                ? <EventplusLogo className="h-[22px]" />
+                : <OrgBlock size={32} />}
             </div>
-            <button onClick={() => supabase.auth.signOut()} title="Salir" aria-label="Salir"
-              className="w-8 h-8 rounded-full on-ink-item inline-flex items-center justify-center"><LogOut size={16} /></button>
+            <button className="lg:hidden side-item rounded-md p-1" onClick={onClose} aria-label="Cerrar menú"><X size={18} /></button>
+          </div>
+          <nav className="flex-1 px-2.5 pb-4 space-y-1 overflow-y-auto scrollbar-thin">
+            {items.map(({ key, label, Icon, badge }) => (
+              <button key={key} onClick={() => go(key)}
+                className={`w-full flex items-center gap-2.5 px-3 min-h-[36px] rounded-md text-[0.8125rem] transition-colors
+                  ${view.name === key || (key === 'sponsors' && view.name === 'sponsor') ? 'side-active font-medium' : 'side-item'}`}>
+                <Icon size={15} strokeWidth={1.9} />
+                <span className="flex-1 text-left">{label}</span>
+                {badge && <span className="text-xs accent-bg px-1.5 rounded font-semibold min-w-[20px] text-center">{badge}</span>}
+              </button>
+            ))}
+            <div className="h-px my-3 mx-1 cream-border border-t" />
+            <button onClick={() => go('settings')}
+              className={`w-full flex items-center gap-2.5 px-3 min-h-[36px] rounded-md text-[0.8125rem] ${view.name === 'settings' ? 'side-active font-medium' : 'side-item'}`}>
+              <Settings size={15} strokeWidth={1.9} /><span>Configuración</span>
+            </button>
+          </nav>
+          {showEventplusPortal && <div className="px-4 pb-3"><OrgBlock size={32} /></div>}
+          <div className="border-t cream-border p-2.5">
+            <div className="flex items-center gap-2.5 px-1.5 py-1">
+              <div className="w-8 h-8 rounded-full accent-bg flex items-center justify-center text-xs font-semibold flex-shrink-0">
+                {me.full_name.split(/\s+/).map((p) => p[0]).slice(0, 2).join('').toUpperCase()}
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="text-[0.8125rem] font-medium truncate">{me.full_name}</div>
+                <div className="text-xs text-stone-500 truncate">{me.title}</div>
+              </div>
+              <button onClick={() => supabase.auth.signOut()} title="Salir" aria-label="Salir"
+                className="w-8 h-8 rounded-md side-item inline-flex items-center justify-center flex-shrink-0"><LogOut size={16} /></button>
+            </div>
+            <div className="flex items-center justify-between gap-2 px-1.5 pt-2">
+              <span className="text-xs text-stone-500">Modo oscuro</span>
+              <ThemeToggle />
+            </div>
           </div>
         </div>
       </aside>
@@ -162,11 +195,11 @@ function Topbar({ title, subtitle, actions, setView, onMenu }) {
     return data.sponsors.filter((s) => [s.name, s.contact_name, s.sector, s.tier].some((f) => stripDiacritics(f).includes(n))).slice(0, 6);
   }, [q, data.sponsors]);
   return (
-    <header className="bg-white/80 backdrop-blur sticky top-0 z-30 border-b cream-border">
+    <header className="topbar backdrop-blur sticky top-0 z-30 border-b cream-border">
       <div className="px-4 sm:px-8 py-4 sm:py-5 flex flex-wrap items-center gap-3 sm:gap-6">
         <button className="lg:hidden -ml-1 p-1.5 rounded-md hover:bg-stone-100" onClick={onMenu} aria-label="Abrir menú"><Menu size={20} /></button>
         <div className="flex-1 min-w-0">
-          <h1 className="font-display text-2xl sm:text-3xl ink leading-none">{title}</h1>
+          <h1 className="font-display text-xl sm:text-2xl ink leading-tight">{title}</h1>
           {subtitle && <div className="text-sm text-stone-600 mt-1">{subtitle}</div>}
         </div>
         <div className="flex items-center gap-3 w-full md:w-auto">
@@ -174,9 +207,9 @@ function Topbar({ title, subtitle, actions, setView, onMenu }) {
             <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-stone-400" />
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar patrocinador, contacto…" aria-label="Buscar"
               onKeyDown={(e) => { if (e.key === 'Enter' && results[0]) { setView({ name: 'sponsor', id: results[0].id }); setQ(''); } if (e.key === 'Escape') setQ(''); }}
-              className="pl-9 pr-4 py-2 bg-stone-100 rounded-full text-sm w-full md:w-72 outline-none focus:bg-white focus:ring-2 focus:ring-stone-900/10 transition-colors" />
+              className="field pl-9 pr-4 min-h-[36px] py-1.5 rounded-md text-sm w-full md:w-72 outline-none transition-colors" />
             {q.trim() && (
-              <div className="absolute right-0 left-0 mt-2 bg-white border cream-border rounded-xl shadow-lg overflow-hidden z-40">
+              <div className="absolute right-0 left-0 mt-2 bg-white border cream-border rounded-md shadow-2xl overflow-hidden z-40">
                 {results.length === 0 && <div className="px-4 py-3 text-sm text-stone-500">Sin resultados</div>}
                 {results.map((s) => (
                   <button key={s.id} onClick={() => { setView({ name: 'sponsor', id: s.id }); setQ(''); }}
@@ -241,21 +274,21 @@ function TeamApp() {
     pipeline: { title: 'Pipeline', sub: 'En qué etapa va cada patrocinador confirmado' },
     sponsors: { title: 'Patrocinadores', sub: 'Todos los patrocinadores y su estado actual' },
     approvals: { title: 'Aprobaciones', sub: 'Piezas esperando la aprobación del cliente y cambios pedidos' },
-    settings: { title: 'Configuración', sub: 'Evento, equipo e integraciones' },
+    settings: { title: 'Configuración', sub: 'Evento, equipo, marca y tu clave' },
   };
   const t = titles[view.name];
   const newBtn = ['sponsors', 'pipeline'].includes(view.name) && (
     <Button kind="primary" size="sm" Icon={Plus} onClick={() => setNewOpen(true)} className="flex-shrink-0">Nuevo patrocinador</Button>
   );
   return (
-    <div className="flex min-h-dvh font-body" style={{ background: '#F5F2EC' }}>
+    <div className="flex min-h-dvh font-body app-bg">
       <Sidebar view={view} setView={setView} open={menu} onClose={() => setMenu(false)} />
       <div className="flex-1 min-w-0">
         {impersonating && <ImpersonationBanner />}
         {t
           ? <Topbar title={t.title} subtitle={t.sub} actions={newBtn} setView={setView} onMenu={() => setMenu(true)} />
           : (
-            <div className="lg:hidden bg-white border-b cream-border px-4 py-3 flex items-center gap-2 sticky top-0 z-30">
+            <div className="lg:hidden topbar backdrop-blur border-b cream-border px-4 py-3 flex items-center gap-2 sticky top-0 z-30">
               <button className="p-1.5 -ml-1 rounded-md hover:bg-stone-100" onClick={() => setMenu(true)} aria-label="Abrir menú"><Menu size={20} /></button>
               <span className="font-display ink">{name ? `${name} Patrocinios` : 'Patrocinios'}</span>
             </div>
@@ -278,21 +311,21 @@ function Gate() {
   const { name } = useTenant();
   const contact = name ? `tu contacto en ${name}` : 'quien te dio la cuenta';
   const toPanel = () => window.location.assign('/');
-  if (loading) return <Centered><Loader2 className="animate-spin mx-auto text-stone-500" /><p className="text-sm text-stone-600">Cargando…</p></Centered>;
+  if (loading) return <LoadingScreen />;
   if (error) return (
     <Centered>
       <h1 className="font-display text-2xl ink">No se pudieron cargar los datos</h1>
       <p className="text-sm text-stone-600">Revisa tu conexión a internet e intenta de nuevo.</p>
-      <div className="flex justify-center gap-2"><Button kind="dark" onClick={reload}>Reintentar</Button><Button onClick={() => supabase.auth.signOut()}>Salir</Button></div>
+      <div className="flex justify-center gap-2"><Button kind="primary" onClick={reload}>Reintentar</Button><Button onClick={() => supabase.auth.signOut()}>Salir</Button></div>
     </Centered>
   );
-  // Admin de plataforma en una pestaña de organizacion que ya no corresponde: salio (quizas
-  // desde otra pestaña) o despues entro a otra. Nunca se mezclan datos: vuelve al panel.
+  // Admin de plataforma en una pestaña de organizacion que ya no corresponde: salio (abrir el
+  // panel lo saca, quizas desde otra pestaña) o despues entro a otra. Nunca se mezclan datos.
   if (platformAdmin && !me) return (
     <Centered>
       <h1 className="font-display text-2xl ink">Ya no estás dentro de esta organización</h1>
-      <p className="text-sm text-stone-600">Saliste de la organización, quizás desde otra pestaña. Para entrar a una, hazlo desde el panel de organizaciones.</p>
-      <Button kind="dark" Icon={ArrowLeft} onClick={toPanel}>Ir al panel de organizaciones</Button>
+      <p className="text-sm text-stone-600">Saliste de la organización: abrir el panel de admin, también en otra pestaña, te saca de la organización en la que estabas. Para volver a entrar, hazlo desde el panel.</p>
+      <Button kind="primary" Icon={ArrowLeft} onClick={toPanel}>Ir al panel de organizaciones</Button>
     </Centered>
   );
   if (otherOrg) return (
@@ -300,7 +333,7 @@ function Gate() {
       <h1 className="font-display text-2xl ink">Esta pestaña quedó desactualizada</h1>
       <p className="text-sm text-stone-600">Ahora estás dentro de <b>{otherOrg.name}</b>. Como admin de plataforma puedes estar dentro de una sola organización a la vez.</p>
       <div className="flex flex-wrap justify-center gap-2">
-        <Button kind="dark" onClick={() => window.location.assign(`/${otherOrg.slug}/`)}>Ir a {otherOrg.name}</Button>
+        <Button kind="primary" onClick={() => window.location.assign(`/${otherOrg.slug}/`)}>Ir a {otherOrg.name}</Button>
         <Button Icon={ArrowLeft} onClick={toPanel}>Ir al panel</Button>
       </div>
     </Centered>
@@ -360,9 +393,9 @@ export default function App() {
   return (
     <TenantProvider>
       {(() => {
-        if (session === undefined) return <Centered><Loader2 className="animate-spin mx-auto text-stone-500" /></Centered>;
+        if (session === undefined) return <LoadingScreen />;
         if (!session) return <Login />;
-        if (mode === undefined) return <Centered><Loader2 className="animate-spin mx-auto text-stone-500" /></Centered>;
+        if (mode === undefined) return <LoadingScreen />;
         if (mode === 'admin') return <AdminConsole email={session.user.email} userId={session.user.id} />;
         return (
           <StoreProvider key={session.user.id} session={session}>

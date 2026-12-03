@@ -1,11 +1,15 @@
 <!doctype html>
-<html lang="es">
+<html lang="es" class="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Patrocinios</title>
     <meta name="robots" content="noindex" />
     <meta name="description" content="Plataforma de patrocinios: el equipo organizador lleva cada patrocinio y cada patrocinador aprueba piezas, sube documentos e inscribe a su gente." />
+    <!-- Modo claro u oscuro antes de pintar (oscuro por defecto). Ver src/lib/theme.js. -->
+    <script>
+      try { if (localStorage.getItem('ep-theme') === 'light') document.documentElement.classList.remove('dark'); } catch (e) { /* sin almacenamiento: oscuro */ }
+    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -20,6 +20,19 @@ function json(obj: unknown, status = 200) {
   return new Response(JSON.stringify(obj), { status, headers: { "Content-Type": "application/json", ...CORS_HEADERS } });
 }
 
+// Fuentes que se pueden elegir por organizacion: las mismas de src/lib/fonts.js y de
+// public.brand_font_ok() (migracion 0016).
+const FONTS = ["inter", "roboto", "open-sans", "montserrat", "poppins", "lato", "nunito", "dm-sans", "plus-jakarta-sans", "raleway", "work-sans", "lora", "playfair-display"];
+
+// El link de cada organizacion (/<slug>/) sale de su nombre: minusculas, sin tildes y con
+// guiones en lugar de espacios y simbolos ("Café Norte" -> "cafe-norte"). No se elige a mano.
+// La misma regla esta en orgSlug() de src/lib/tenant.jsx, que la usa para mostrar el link
+// antes de guardar; la que decide es esta.
+function orgSlug(name: string) {
+  return name.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-").slice(0, 60).replace(/^-+|-+$/g, "");
+}
+
 function randomPassword() {
   return crypto.randomUUID().replace(/-/g, "").slice(0, 16);
 }
@@ -90,23 +103,36 @@ Deno.serve(async (req) => {
 
   try {
     if (body.action === "create_org") {
-      const { name, slug, event, team } = body as {
-        name: string; slug: string;
+      const { event, team } = body as {
         event: { name: string; city?: string; venue?: string; start: string; end: string };
         team: { email: string; name?: string };
       };
-      if (!name || !slug || !event?.name || !event?.start || !event?.end || !team?.email) {
+      const name = String(body.name || "").trim();
+      if (!name || !event?.name || !event?.start || !event?.end || !team?.email) {
         return json({ error: "faltan_datos" }, 400);
       }
+      const slug = orgSlug(name);
+      if (!slug) return json({ error: "nombre_invalido" }, 400);
 
       // Se valida el email del equipo ANTES de tocar organizations/events: si se rechaza
       // aca abajo, no puede quedar una organizacion (y su evento) huerfana sin nadie que
       // pueda entrar a ella. existingOrg (por slug, no por insert) es lo que permite que
-      // volver a correr esto con el MISMO slug y el MISMO email siga siendo idempotente.
+      // volver a correr esto con el MISMO nombre y el MISMO email siga siendo idempotente.
       const { data: existingOrg } = await admin.from("organizations").select("id").eq("slug", slug).maybeSingle();
       const identity = await findExistingIdentity(admin, team.email);
       if (identity?.isPlatformAdmin) return json({ error: "ese_email_ya_es_admin_de_plataforma" }, 400);
       if (identity?.profile && identity.profile.organization_id !== existingOrg?.id) return json({ error: "ese_email_ya_pertenece_a_otra_organizacion" }, 400);
+
+      // Como el link sale del nombre, dos organizaciones con el mismo nombre chocan: sin esto
+      // la segunda alta se meteria en la primera. Solo se reusa una existente si es esta misma
+      // alta repetida (el email ya es de esa organizacion) o si quedo a medio crear, sin nadie
+      // de equipo (el perfil temporal de un admin que la esta viendo no cuenta).
+      if (existingOrg && identity?.profile?.organization_id !== existingOrg.id) {
+        const { data: admins } = await admin.from("platform_admins").select("user_id");
+        const adminIds = new Set((admins || []).map((a) => a.user_id));
+        const { data: members } = await admin.from("profiles").select("id").eq("organization_id", existingOrg.id).eq("kind", "team");
+        if ((members || []).some((m) => !adminIds.has(m.id))) return json({ error: "ya_existe_una_organizacion_con_ese_nombre" }, 400);
+      }
 
       const { data: org, error: orgErr } = await admin.from("organizations")
         .upsert({ name, slug }, { onConflict: "slug" }).select().single();
@@ -172,12 +198,37 @@ Deno.serve(async (req) => {
     }
 
     if (body.action === "update_org") {
-      const { id, name, slug, color_primary, color_accent } = body as {
-        id: string; name: string; slug: string; color_primary?: string | null; color_accent?: string | null;
+      const { id, color_primary, color_accent, font_family, font_size, show_eventplus_login, show_eventplus_portal } = body as {
+        id: string; color_primary?: string | null; color_accent?: string | null;
+        font_family?: string | null; font_size?: number | null; show_eventplus_login?: boolean; show_eventplus_portal?: boolean;
       };
-      if (!id || !name || !slug) return json({ error: "faltan_datos" }, 400);
+      const name = String(body.name || "").trim();
+      if (!id || !name) return json({ error: "faltan_datos" }, 400);
+      // Todo se valida antes de escribir. La base tambien lo controla (checks de 0016), pero
+      // asi el error llega con un codigo que humanEdgeError sabe explicar.
+      const HEX = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i;
+      if ((color_primary && !HEX.test(color_primary)) || (color_accent && !HEX.test(color_accent))) return json({ error: "color_invalido" }, 400);
+      if (font_family && !FONTS.includes(font_family)) return json({ error: "fuente_invalida" }, 400);
+      if (font_size != null && !(Number.isInteger(font_size) && font_size >= 14 && font_size <= 18)) return json({ error: "tamano_invalido" }, 400);
+      // El link solo cambia si cambia el nombre: guardar colores no le mueve el link a una
+      // organizacion vieja cuyo slug no coincide con su nombre.
+      const { data: current } = await admin.from("organizations").select("name, slug").eq("id", id).maybeSingle();
+      if (!current) return json({ error: "organizacion_no_existe" }, 400);
+      const slug = name === current.name ? current.slug : orgSlug(name);
+      if (!slug) return json({ error: "nombre_invalido" }, 400);
+      if (slug !== current.slug) {
+        const { data: clash } = await admin.from("organizations").select("id").eq("slug", slug).neq("id", id).maybeSingle();
+        if (clash) return json({ error: "ya_existe_una_organizacion_con_ese_nombre" }, 400);
+      }
+      // Solo se tocan los campos que llegan: un panel viejo que no manda fuente ni logo de
+      // EventPlus no los borra.
+      const update: Record<string, unknown> = { name, slug, color_primary: color_primary || null, color_accent: color_accent || null };
+      if (font_family !== undefined) update.font_family = font_family || null;
+      if (font_size !== undefined) update.font_size = font_size ?? null;
+      if (typeof show_eventplus_login === "boolean") update.show_eventplus_login = show_eventplus_login;
+      if (typeof show_eventplus_portal === "boolean") update.show_eventplus_portal = show_eventplus_portal;
       const { data, error } = await admin.from("organizations")
-        .update({ name, slug, color_primary: color_primary || null, color_accent: color_accent || null })
+        .update(update)
         .eq("id", id).select().single();
       if (error) return json({ error: error.message }, 400);
       return json({ organization: data });

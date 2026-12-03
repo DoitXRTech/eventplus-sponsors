@@ -41,7 +41,19 @@ junkOrgs.forEach((o) => console.log(`  - ${o.name} (${o.slug})`));
 console.log(`Usuarios de prueba (sueltos o dentro de esas organizaciones): ${junkUsers.length}`);
 junkUsers.forEach((u) => console.log(`  - ${u.email}`));
 
-if (junkOrgs.length === 0 && junkUsers.length === 0) {
+// Sugerencias de marca y sus archivos que dejo tenant-branding-check en organizaciones reales
+// (StartCo): la nota y el nombre del archivo llevan la marca de la corrida. Si la tabla
+// todavia no existe (base sin la migracion 0016), no hay nada que borrar.
+const { data: brandRows } = await admin.from('brand_requests').select('id, organization_id, note');
+const junkRequests = (brandRows || []).filter((r) => TEST_TAG.test(r.note || ''));
+const junkSuggestionFiles = [];
+for (const o of (orgs || []).filter((x) => !junkOrgs.includes(x))) {
+  const { data: files } = await admin.storage.from('org-logos').list(`${o.id}/sugerencias`, { limit: 1000 });
+  junkSuggestionFiles.push(...(files || []).filter((x) => TEST_TAG.test(x.name)).map((x) => `${o.id}/sugerencias/${x.name}`));
+}
+console.log(`Sugerencias de marca de prueba: ${junkRequests.length} (archivos: ${junkSuggestionFiles.length})`);
+
+if (junkOrgs.length === 0 && junkUsers.length === 0 && junkRequests.length === 0 && junkSuggestionFiles.length === 0) {
   console.log('\nNo hay nada de prueba para borrar.');
   process.exit(0);
 }
@@ -70,6 +82,9 @@ for (const o of junkOrgs) {
   const { error: delOrgErr } = await admin.from('organizations').delete().eq('id', o.id);
   if (delOrgErr) console.warn(`  no se pudo borrar la organización ${o.slug}: ${delOrgErr.message}`);
 }
+
+if (junkRequests.length) await admin.from('brand_requests').delete().in('id', junkRequests.map((r) => r.id));
+if (junkSuggestionFiles.length) await admin.storage.from('org-logos').remove(junkSuggestionFiles);
 
 for (const u of junkUsers) {
   await admin.from('platform_admins').delete().eq('user_id', u.id);
