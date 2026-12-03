@@ -2,9 +2,13 @@
 // libremente; de aca salen las variantes que se pueden leer: que texto va encima de cada
 // color (blanco u oscuro) y que version del color se usa como texto sobre fondos claros.
 
-export const DARK = '#0F1419';
+export const DARK = '#080808';
 export const LIGHT = '#FFFFFF';
-const SURFACE = '#F5F2EC'; // fondo crema de la app (las tarjetas son blancas, mas faciles)
+// Fondos de la app en cada modo (mismos valores que index.css y tailwind.config.js): la
+// pagina y las tarjetas. Los colores de marca se ajustan para leerse sobre estos.
+export const PAGE = { light: '#F6F8F7', dark: '#080808' };
+export const CARD = { light: '#FFFFFF', dark: '#222326' };
+const SURFACE = PAGE.light;
 
 export const isHex = (v) => typeof v === 'string' && /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(v.trim());
 
@@ -41,6 +45,21 @@ export function readableText(color, bg = SURFACE, min = 4.5) {
   }
   return DARK;
 }
+
+// Igual que readableText, pero sobre cualquier fondo: sobre uno oscuro el color se aclara
+// (hacia blanco) en vez de oscurecerse. Lo usa el modo oscuro.
+export function readableOn(color, bg, min = 4.5) {
+  const target = isLight(bg) ? DARK : LIGHT;
+  for (let i = 0; i <= 20; i++) {
+    const c = mix(color, target, i / 20);
+    if (contrast(c, bg) >= min) return c;
+  }
+  return target;
+}
+
+// El color al 20% sobre un fondo: el "lavado" de los botones y estados de EventPlus.
+export const wash = (color, alpha = 0.2) => { const [r, g, b] = rgb(color); return `rgba(${r}, ${g}, ${b}, ${alpha})`; };
+export const washOver = (bg, color, alpha = 0.2) => mix(bg, color, alpha);
 
 // Fondo apenas distinto del color de marca (item activo o con hover en la sidebar) que no
 // le baje el contraste al texto de encima: se corre hacia el color del texto, y si eso lo

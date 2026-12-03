@@ -59,7 +59,7 @@ export function Conversation({ sponsor, readOnly = false, maxHeight = '', quiet 
         {groups.length === 0 && <Empty>Todavía no hay mensajes.</Empty>}
         {groups.map((g) => (
           <div key={g.k}>
-            <div className="text-[13px] text-stone-500 text-center mb-3 first-letter:uppercase">{g.k}</div>
+            <div className="text-[0.8125rem] text-stone-500 text-center mb-3 first-letter:uppercase">{g.k}</div>
             <div className="space-y-3">
               {g.items.map((c) => {
                 const mine = c.author_id === me.id;
@@ -104,7 +104,7 @@ export function Conversation({ sponsor, readOnly = false, maxHeight = '', quiet 
           )}
           <div className="flex flex-wrap items-center gap-2">
             <FileButton size="sm" Icon={Paperclip} onFile={setFile}>Adjuntar</FileButton>
-            <select value={ctx} onChange={(e) => setCtx(e.target.value)} aria-label="Contexto del mensaje" className="px-2 py-1.5 text-xs border cream-border rounded-full bg-white outline-none">
+            <select value={ctx} onChange={(e) => setCtx(e.target.value)} aria-label="Contexto del mensaje" className="field px-2 py-1.5 text-xs rounded-md outline-none">
               {CONTEXTS.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
             </select>
             {isTeam && (
@@ -263,7 +263,7 @@ export function AttendeesPanel({ sponsor, readOnly = false, quiet = false }) {
         <label className="relative flex-1 min-w-[180px]">
           <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-stone-400" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar asistente" aria-label="Buscar asistente"
-            className="w-full pl-9 pr-3 py-2 text-sm bg-white border cream-border rounded-full outline-none focus:border-stone-400" />
+            className="field w-full pl-9 pr-3 min-h-[36px] py-1.5 text-sm rounded-md outline-none" />
         </label>
         {!readOnly && <Button size="sm" kind={quiet ? 'ghost' : 'primary'} Icon={Plus} disabled={left === 0} onClick={() => setAdding(true)}>Agregar</Button>}
         {!readOnly && <FileButton size="sm" Icon={Upload} accept=".csv,text/csv" busy={busy} disabled={left === 0} onFile={importCsv}>Importar CSV</FileButton>}
@@ -281,10 +281,10 @@ export function AttendeesPanel({ sponsor, readOnly = false, quiet = false }) {
               </div>
               <div className="flex items-center gap-2 w-full sm:w-auto pl-11 sm:pl-0">
               <span className="text-xs text-stone-600 flex-1 sm:flex-none">{DAY_LABELS[a.day]}</span>
-              {readOnly ? <Pill bg="#F1ECDF" color="#6B5F4F">{ATTENDEE_STATUS[a.status]}</Pill> : (
+              {readOnly ? <Pill tone="neutral">{ATTENDEE_STATUS[a.status]}</Pill> : (
                 <select value={a.status} aria-label={`Estado de ${a.name}`}
                   onChange={(e) => run(() => supabase.from('attendees').update({ status: e.target.value }).eq('id', a.id), 'Estado actualizado')}
-                  className="px-2 py-1 text-xs border cream-border rounded-full bg-white outline-none">
+                  className="field px-2 py-1 text-xs rounded-md outline-none">
                   {Object.entries(ATTENDEE_STATUS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
                 </select>
               )}

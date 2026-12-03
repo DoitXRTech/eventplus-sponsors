@@ -39,7 +39,7 @@ export default function ApprovalsView({ setView }) {
       <Card>
         <div className="px-5 py-4 border-b cream-border flex items-center gap-2">
           <div className="font-display text-lg ink flex-1">Esperando al cliente</div>
-          <Pill bg="#FFE4D6" color="#B33609">{pending.length}</Pill>
+          <Pill tone="warn">{pending.length}</Pill>
         </div>
         {pending.length === 0 ? <div className="p-5"><Empty>No hay piezas esperando aprobación.</Empty></div> : pending.map(({ a, s }) => {
           const d = daysSince(a.sent_at);
@@ -58,7 +58,7 @@ export default function ApprovalsView({ setView }) {
       <Card>
         <div className="px-5 py-4 border-b cream-border flex items-center gap-2">
           <div className="font-display text-lg ink flex-1">Cambios pedidos</div>
-          <Pill bg="#FDE2E2" color="#B42318">{changes.length}</Pill>
+          <Pill tone="danger">{changes.length}</Pill>
         </div>
         {changes.length === 0 ? <div className="p-5"><Empty>Ningún cliente pidió cambios.</Empty></div> : changes.map(({ a, s }) => (
           <div key={a.id}>

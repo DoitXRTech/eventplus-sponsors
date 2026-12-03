@@ -46,12 +46,17 @@ export function humanError(err) {
   if (m.includes('FALTA_NOTA')) return 'Para pedir cambios, cuenta qué hay que cambiar.';
   if (m.includes('NO_ESTA_PENDIENTE')) return 'Esto ya fue revisado. Recarga para ver el estado actual.';
   if (m.includes('VERSION_VIEJA')) return 'Solo se puede revisar la última versión de la propuesta.';
+  if (m.includes('YA_HAY_SUGERENCIA')) return 'Ya hay una sugerencia de marca esperando revisión. Retírala para mandar otra.';
+  if (m.includes('SUGERENCIA_VACIA')) return 'Cambia al menos una cosa de la marca para mandar la sugerencia.';
+  if (m.includes('SUGERENCIA_INVALIDA')) return 'Algún valor de la sugerencia no es válido. Revisa los colores, la fuente y el tamaño.';
+  if (m.includes('DECISION_INVALIDA')) return 'Elige aprobar o rechazar.';
   if (err?.code === '23505' && m.includes('attendees')) return 'Esa persona ya está inscrita (mismo email).';
   if (err?.code === '23505') return 'Ya existe un registro igual.';
   if (err?.code === '23514' && m.includes('email')) return 'El email no tiene un formato válido.';
   if (err?.code === '23514') return 'Algún dato no es válido. Revisa el formulario.';
   if (err?.code === '42501' || /row-level security|NO_AUTORIZADO|Unauthorized|not allowed/i.test(m)) return 'No tienes permiso para esta acción.';
   if (/payload too large|exceeded the maximum allowed size/i.test(m)) return 'El archivo pesa más de 25 MB.';
+  if (/brand_requests|request_brand_change|review_brand_change|withdraw_brand_change/i.test(m) && /does not exist|not find|schema cache/i.test(m)) return 'Las sugerencias de marca todavía no están activadas en el servidor.';
   if (/Failed to fetch|NetworkError|Load failed/i.test(m)) return 'Sin conexión con el servidor. Intenta de nuevo.';
   return 'No se pudo guardar. Intenta de nuevo.';
 }
@@ -63,6 +68,12 @@ export function humanEdgeError(code) {
     ese_email_ya_pertenece_a_otra_organizacion: 'Ese email ya pertenece a otra organización.',
     ese_email_ya_pertenece_a_una_organizacion: 'Ese email ya pertenece a una organización, no puede ser admin de plataforma también.',
     sponsor_no_existe: 'No encontramos ese patrocinador.',
+    ya_existe_una_organizacion_con_ese_nombre: 'Ya hay una organización con ese nombre (o con uno que arma el mismo link). Usa otro nombre.',
+    nombre_invalido: 'El nombre tiene que tener al menos una letra o un número.',
+    organizacion_no_existe: 'No encontramos esa organización. Recarga la página.',
+    fuente_invalida: 'Esa fuente no está en la lista.',
+    tamano_invalido: 'El tamaño de letra tiene que estar entre 14 y 18 px.',
+    color_invalido: 'Los colores tienen que ser hexadecimales (por ejemplo #33CA75).',
     faltan_datos: 'Faltan datos para completar esto.',
     no_autorizado: 'No tienes permiso para esta acción.',
   };
@@ -216,7 +227,9 @@ export function StoreProvider({ session, children }) {
         fetchAll('activity', (q) => q.order('created_at', { ascending: false })),
         team ? fetchAll('prospects') : Promise.resolve([]),
         // La marca sale de la organizacion del usuario, no de la URL por la que entro.
-        supabase.from('organizations').select('id, slug, name, logo_path, favicon_path, color_primary, color_accent')
+        // select('*'): trae tambien fuente, tamaño y logo de EventPlus (0016) sin romper si la
+        // base todavia no tiene esas columnas.
+        supabase.from('organizations').select('*')
           .eq('id', me.organization_id).maybeSingle().then(({ data: row }) => row),
       ]);
       // El admin de plataforma tiene UN solo perfil temporal: si desde otra pestaña entro a

@@ -20,7 +20,7 @@ export default function PipelineKanban({ setView }) {
         <div className="text-sm text-stone-600">{S.length} patrocinadores {tier ? `en ${tier}` : 'confirmados'}</div>
         <label className="ml-auto inline-flex items-center gap-2 text-xs text-stone-600">
           Paquete
-          <select value={tier} onChange={(e) => setTier(e.target.value)} className="px-3 py-1.5 text-xs border cream-border rounded-full bg-white outline-none">
+          <select value={tier} onChange={(e) => setTier(e.target.value)} className="field px-3 py-1.5 text-xs rounded-md outline-none">
             <option value="">Todos</option>
             {TIERS.map((t) => <option key={t}>{t}</option>)}
           </select>

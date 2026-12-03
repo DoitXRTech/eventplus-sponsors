@@ -37,17 +37,17 @@ export default function Dashboard({ setView }) {
     <div className="px-4 sm:px-8 py-6 sm:py-8 space-y-6 sm:space-y-8">
       <div className="grid grid-cols-2 lg:grid-cols-12 gap-4">
         <Card className="col-span-2 lg:col-span-5 p-6 sm:p-7 ink-bg relative overflow-hidden">
-          <div className="text-[13px] on-ink-muted mb-3">Patrocinadores confirmados · {ev?.name}</div>
+          <div className="text-[0.8125rem] on-ink-muted mb-3">Patrocinadores confirmados · {ev?.name}</div>
           <div className="font-display text-5xl mb-2">{S.length}</div>
           <div className="text-sm on-ink-muted">{fmtCOP(totalValue)} en paquetes vendidos</div>
           <div className="mt-6 flex flex-wrap items-center gap-4 text-xs">
-            <span className="inline-flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-emerald-400" />Listos <b className="ml-1">{S.filter((s) => s.stage === 'ready' || s.stage === 'post').length}</b></span>
+            <span className="inline-flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-[#33CA75]" />Listos <b className="ml-1">{S.filter((s) => s.stage === 'ready' || s.stage === 'post').length}</b></span>
             <span className="inline-flex items-center gap-1.5"><span className="w-2 h-2 rounded-full" style={{ background: '#FF5A1F' }} />En curso <b className="ml-1">{S.filter((s) => s.stage !== 'ready' && s.stage !== 'post').length}</b></span>
           </div>
         </Card>
         <Card className="col-span-2 sm:col-span-1 lg:col-span-3 p-6">
           <div className="flex items-start justify-between mb-3">
-            <div className="text-[13px] text-stone-500">Aprobaciones</div>
+            <div className="text-[0.8125rem] text-stone-500">Aprobaciones</div>
             <ClipboardCheck size={18} className="accent-text" />
           </div>
           <div className="font-display text-4xl ink">{pendingApproval}</div>
@@ -58,7 +58,7 @@ export default function Dashboard({ setView }) {
         </Card>
         <Card className="col-span-1 lg:col-span-2 p-6">
           <div className="flex items-start justify-between mb-3">
-            <div className="text-[13px] text-stone-500">Contratos</div>
+            <div className="text-[0.8125rem] text-stone-500">Contratos</div>
             <FileSignature size={18} className="text-stone-700" />
           </div>
           <div className="font-display text-4xl ink">{S.filter((s) => s.contract_status === 'Firmado').length}<span className="text-xl text-stone-500">/{S.length}</span></div>
@@ -66,7 +66,7 @@ export default function Dashboard({ setView }) {
         </Card>
         <Card className="col-span-1 lg:col-span-2 p-6">
           <div className="flex items-start justify-between mb-3">
-            <div className="text-[13px] text-stone-500">Días al evento</div>
+            <div className="text-[0.8125rem] text-stone-500">Días al evento</div>
             <Calendar size={18} className="text-stone-700" />
           </div>
           <div className="font-display text-4xl ink">{toEvent === null ? '?' : Math.max(toEvent, 0)}</div>
@@ -81,7 +81,7 @@ export default function Dashboard({ setView }) {
             <div className="flex-1 min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <div className="font-display text-lg ink">{atRisk.length} {atRisk.length === 1 ? 'patrocinador' : 'patrocinadores'} con cupos por debajo del 60%</div>
-                <Pill bg="#FFE4D6" color="#B33609">Atención</Pill>
+                <Pill tone="warn">Atención</Pill>
               </div>
               <p className="text-sm text-stone-700 mt-1">Cada cupo sin usar es valor del paquete que el patrocinador pierde. Abre su ficha para recordarle que inscriba a sus invitados.</p>
               <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2">
@@ -133,7 +133,7 @@ export default function Dashboard({ setView }) {
                 <div className="col-span-4 sm:col-span-7 h-8 bg-stone-100 rounded-md overflow-hidden">
                   <div className="h-full rounded-md flex items-center px-3"
                     style={{ width: `${(f.count / maxCount) * 100}%`, minWidth: f.count > 0 ? '32px' : '0', background: f.stage.color }}>
-                    {f.count > 0 && <span className="text-xs font-semibold text-white">{f.count}</span>}
+                    {f.count > 0 && <span className="text-xs font-semibold" style={{ color: f.stage.fg || '#fff' }}>{f.count}</span>}
                   </div>
                 </div>
                 <div className="col-span-3 sm:col-span-2 text-right">
@@ -170,21 +170,21 @@ export default function Dashboard({ setView }) {
         <Card className="lg:col-span-4 p-5 sm:p-7">
           <div className="flex items-center justify-between gap-2 mb-1">
             <div className="font-display text-xl ink">Prospectos</div>
-            <Pill bg="#F1ECDF" color="#6B5F4F">Datos de ejemplo</Pill>
+            <Pill tone="neutral">Datos de ejemplo</Pill>
           </div>
           <div className="text-sm text-stone-600 mb-5">{data.prospects.length} en negociación</div>
           <div className="space-y-2">
             {data.prospects.map((p) => (
               <div key={p.id} className="flex items-center gap-3 p-2 rounded-lg hover:bg-stone-50">
-                <div className="w-8 h-8 rounded-md text-xs font-semibold flex items-center justify-center text-white flex-shrink-0"
-                  style={{ background: (TIER_COLORS[p.tier] || TIER_COLORS.Founders).bg }}>
+                <div className="w-8 h-8 rounded-md text-xs font-semibold flex items-center justify-center flex-shrink-0"
+                  style={{ background: (TIER_COLORS[p.tier] || TIER_COLORS.Founders).bg, color: (TIER_COLORS[p.tier] || TIER_COLORS.Founders).fg }}>
                   {p.name.split(' ').map((w) => w[0]).slice(0, 2).join('')}
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="text-sm font-medium ink truncate">{p.name}</div>
                   <div className="text-xs text-stone-500 truncate">{p.contact} · {daysSince(p.stage_since)} d</div>
                 </div>
-                <Pill bg="#F1ECDF" color="#6B5F4F">{p.stage}</Pill>
+                <Pill tone="neutral">{p.stage}</Pill>
               </div>
             ))}
           </div>
@@ -199,7 +199,7 @@ export default function Dashboard({ setView }) {
               const c = TIER_COLORS[t];
               return (
                 <div key={t} className="rounded-xl p-4 border cream-border" style={{ background: c.soft }}>
-                  <div className="text-[13px] font-semibold ink">{t}</div>
+                  <div className="text-[0.8125rem] font-semibold ink">{t}</div>
                   <div className="font-display text-3xl ink mt-2">{arr.length}</div>
                   <div className="text-xs text-stone-700 mt-1 font-mono">{fmtCOP(arr.reduce((a, b) => a + Number(b.value_cop), 0))}</div>
                 </div>

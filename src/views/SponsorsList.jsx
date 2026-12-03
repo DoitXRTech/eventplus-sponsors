@@ -33,8 +33,8 @@ export default function SponsorsList({ setView }) {
   const list = data.sponsors.filter(f.test).filter((s) => !nq || stripDiacritics(`${s.name} ${s.contact_name} ${s.sector}`).includes(nq));
   const flags = (s) => (
     <span className="inline-flex flex-wrap gap-1">
-      {s.pendingApprovals > 0 && <Pill bg="#FFE4D6" color="#B33609"><AlertCircle size={10} /> {s.pendingApprovals} por aprobar</Pill>}
-      {atRiskTickets(s) && <Pill bg="#FDE2E2" color="#B42318"><Ticket size={10} /> Cupos bajos</Pill>}
+      {s.pendingApprovals > 0 && <Pill tone="warn"><AlertCircle size={10} /> {s.pendingApprovals} por aprobar</Pill>}
+      {atRiskTickets(s) && <Pill tone="danger"><Ticket size={10} /> Cupos bajos</Pill>}
     </span>
   );
 
@@ -44,7 +44,7 @@ export default function SponsorsList({ setView }) {
         <div className="flex gap-1 overflow-x-auto scrollbar-thin">
           {FILTERS.map((x) => (
             <button key={x.key} onClick={() => setFilter(x.key)}
-              className={`px-3 py-1.5 text-xs rounded-full whitespace-nowrap ${filter === x.key ? 'ink-bg' : 'bg-white border cream-border text-stone-700 hover:bg-stone-50'}`}>
+              className={`px-3 py-1.5 text-xs rounded-md whitespace-nowrap border ${filter === x.key ? 'ep-wash font-medium' : 'btn-secondary text-stone-700'}`}>
               {x.label} <span className="opacity-60">{data.sponsors.filter(x.test).length}</span>
             </button>
           ))}
@@ -52,7 +52,7 @@ export default function SponsorsList({ setView }) {
         <label className="sm:ml-auto relative block">
           <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-stone-400" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filtrar por nombre, contacto o sector"
-            className="w-full sm:w-72 pl-9 pr-3 py-2 text-sm bg-white border cream-border rounded-full outline-none focus:border-stone-400" />
+            className="field w-full sm:w-72 pl-9 pr-3 min-h-[36px] py-1.5 text-sm rounded-md outline-none" />
         </label>
       </div>
 
@@ -80,7 +80,7 @@ export default function SponsorsList({ setView }) {
         <Card className="hidden md:block overflow-hidden">
           <table className="w-full text-sm">
             <thead>
-              <tr className="text-left text-[13px] text-stone-500 border-b cream-border">
+              <tr className="text-left text-[0.8125rem] text-stone-500 border-b cream-border">
                 <th className="px-5 py-3 font-medium">Patrocinador</th>
                 <th className="px-3 py-3 font-medium">Paquete</th>
                 <th className="px-3 py-3 font-medium">Etapa</th>

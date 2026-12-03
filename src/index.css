@@ -2,38 +2,150 @@
 @tailwind components;
 @tailwind utilities;
 
-.font-display { font-family: 'Fraunces Variable', Georgia, serif; font-optical-sizing: auto; letter-spacing: -0.02em; }
-.font-body { font-family: 'Geist Variable', system-ui, sans-serif; }
-/* Cifras con ancho fijo en la misma Geist (antes JetBrains Mono, una tercera familia). */
+/* Estilo de EventPlus (este es un modulo de EventPlus): Inter, fondo casi negro, tarjetas
+   gris carbon, verde #33CA75 y botones "lavados" (color al 20% + borde del color).
+   Modo oscuro por defecto; el claro es el mismo esquema sobre blanco. La clase .dark va en
+   <html> (src/lib/theme.js). Las escalas de color de Tailwind cambian solas con el modo
+   (tailwind.config.js); aca van los tokens que no son de esa escala. */
+:root {
+  --font-body: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --page: #F6F8F7;                 /* fondo de la pagina (PAGE.light en color.js) */
+  --line: #E1E7E3;                 /* bordes de tarjetas y separadores */
+  --line-strong: #C5CDC8;          /* bordes de campos y botones secundarios */
+  --field: #FFFFFF;
+  --btn2: #FFFFFF; --btn2-hover: #F1F4F2;
+  --topbar: rgba(246, 248, 247, .86);
+  --focus: #080808;
+  --scroll-thumb: #C5CDC8;
+  --track: #E0E6E2;                /* fondo de barras de progreso */
+  /* Estados (pastillas): color + su lavado. */
+  --tone-neutral-bg: #E4EDE8; --tone-neutral-fg: #3A403C;
+  --tone-ok-bg: #D5F2E2;      --tone-ok-fg: #17663A;
+  --tone-warn-bg: #FFEFC2;    --tone-warn-fg: #7A5300;
+  --tone-danger-bg: #FDE2E2;  --tone-danger-fg: #B42318;
+  /* Paquete Partner y etapa Post-evento: casi negros, en oscuro se invierten. */
+  --tier-dark: #0F1419; --tier-dark-fg: #FFFFFF;
+  /* Marca por organizacion: src/lib/tenant.jsx (brandVars) las pisa en runtime. Estos son
+     los de EventPlus, sin organizacion (DEFAULT_COLORS). Las que terminan en -l / -d son la
+     version para leer sobre fondo claro / oscuro; el modo elige abajo. */
+  --tenant-ink: #080808; --tenant-on-ink: #FFFFFF; --tenant-on-ink-muted: #9A9A9A;
+  --tenant-on-ink-line: rgba(255,255,255,.10); --tenant-on-ink-overlay: #2E2E2E;
+  --tenant-accent: #33CA75; --tenant-on-accent: #080808;
+  --tenant-accent-on-ink: #33CA75;
+  --tenant-ink-text-l: #080808; --tenant-ink-text-d: #F4F6F5;
+  --tenant-accent-text-l: #1C7A45; --tenant-accent-text-d: #33CA75;
+  --tenant-ink-text: var(--tenant-ink-text-l);
+  --tenant-accent-text: var(--tenant-accent-text-l);
+  /* Verde de EventPlus: botones principales, item activo y estados seleccionados. Es fijo,
+     no depende de la marca de la organizacion (un acento oscuro o gris los dejaba invisibles). */
+  --ep-green: #33CA75;
+  --ep-green-wash: rgba(51, 202, 117, .2);
+  --ep-green-wash-hover: rgba(51, 202, 117, .3);
+  --ep-green-tint: rgba(51, 202, 117, .06);
+  --ep-green-text: #1C7A45;
+  color-scheme: light;
+}
+html.dark {
+  --page: #080808;
+  --line: rgba(255, 255, 255, .10);
+  --line-strong: rgba(255, 255, 255, .40);
+  --field: rgba(255, 255, 255, .06);
+  --btn2: rgba(255, 255, 255, .08); --btn2-hover: rgba(255, 255, 255, .14);
+  --topbar: rgba(8, 8, 8, .86);
+  --focus: #33CA75;
+  --scroll-thumb: #444444;
+  --track: #3B3D42;
+  --tone-neutral-bg: rgba(255,255,255,.12); --tone-neutral-fg: #D2D5D8;
+  --tone-ok-bg: rgba(51,202,117,.20);      --tone-ok-fg: #4FD98A;
+  --tone-warn-bg: rgba(255,210,77,.20);    --tone-warn-fg: #FFD24D;
+  --tone-danger-bg: rgba(255,58,61,.20);   --tone-danger-fg: #FF7A7C;
+  --tier-dark: #E2E4E6; --tier-dark-fg: #080808;
+  --tenant-ink-text: var(--tenant-ink-text-d);
+  --tenant-accent-text: var(--tenant-accent-text-d);
+  --ep-green-text: #33CA75;
+  color-scheme: dark;
+}
+
+body, html, #root { font-family: var(--font-body); background: var(--page); color: rgb(var(--c-stone-900)); font-variant-numeric: tabular-nums; }
+.app-bg { background: var(--page); }
+.font-body { font-family: var(--font-body); }
+/* Titulos: la misma fuente de la organizacion, en semibold (como EventPlus). */
+.font-display { font-family: var(--font-body); font-weight: 600; letter-spacing: -0.015em; }
+/* Cifras con ancho fijo en la misma fuente. */
 .font-mono { font-family: inherit; font-variant-numeric: tabular-nums; }
 code.font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
-body, html, #root { font-family: 'Geist Variable', system-ui, sans-serif; background: #F5F2EC; font-variant-numeric: tabular-nums; }
-/* Identidad por tenant: src/lib/tenant.jsx (brandVars) las pisa en runtime; estos son los
-   neutros, sin organizacion (mismos valores que DEFAULT_COLORS de tenant.jsx).
-   El color de marca va tal cual como FONDO (.ink-bg / .accent-bg), y esas clases ponen
-   tambien el texto que va encima (blanco u oscuro, por contraste). Como TEXTO sobre fondos
-   claros (.ink / .accent-text) se usa una version oscurecida si hace falta para leerse. */
-:root {
-  --tenant-ink: #0F1419; --tenant-ink-text: #0F1419;
-  --tenant-on-ink: #FFFFFF; --tenant-on-ink-muted: #9FA1A3;
-  --tenant-on-ink-line: rgba(255,255,255,.06); --tenant-on-ink-overlay: #272C30; --tenant-on-ink-overlay-soft: #1B2025;
-  --tenant-accent: #475569; --tenant-accent-text: #475569; --tenant-on-accent: #FFFFFF;
-}
+
+/* El color de marca va tal cual como FONDO (.ink-bg / .accent-bg), y esas clases ponen
+   tambien el texto que va encima (blanco u oscuro, por contraste). Como TEXTO (.ink /
+   .accent-text) se usa la version que se lee sobre el fondo del modo actual. */
 .accent-bg { background: var(--tenant-accent); color: var(--tenant-on-accent); }
 .accent-text { color: var(--tenant-accent-text); }
+/* Como EventPlus: verde al 20% con borde y texto verdes, nunca un relleno solido. */
+.ep-wash { background: var(--ep-green-wash); color: var(--ep-green-text); border: 1px solid var(--ep-green); }
+.ep-wash:hover:not(:disabled) { background: var(--ep-green-wash-hover); }
+/* Algo que todavia no se aplico (una sugerencia en borrador): borde verde punteado. */
+.ep-draft { background: var(--ep-green-tint); border: 1px dashed var(--ep-green); }
 .ink { color: var(--tenant-ink-text); }
 .ink-bg { background: var(--tenant-ink); color: var(--tenant-on-ink); }
-/* Dentro de un .ink-bg: texto secundario, separadores y estados de los items (sidebar). */
+/* Dentro de un .ink-bg: texto secundario, separadores y un fondo un poco mas marcado. */
 .on-ink-muted { color: var(--tenant-on-ink-muted); }
 .on-ink-line { border-color: var(--tenant-on-ink-line); }
-.on-ink-item { color: var(--tenant-on-ink-muted); }
-.on-ink-item:hover { background: var(--tenant-on-ink-overlay-soft); color: var(--tenant-on-ink); }
-.on-ink-active { background: var(--tenant-on-ink-overlay); color: var(--tenant-on-ink); }
 .on-ink-overlay { background: var(--tenant-on-ink-overlay); }
-.cream-border { border-color: #E4E0D7; }
-.grain { background-image: radial-gradient(rgba(15,20,25,0.025) 1px, transparent 1px); background-size: 4px 4px; }
+
+/* Sidebar del panel: sigue el modo claro u oscuro, no el color de la organizacion, para que
+   el logo de EventPlus y el de la organizacion se lean igual con cualquier marca. El item
+   activo va en el verde de EventPlus, como los botones. */
+.side-item { color: rgb(var(--c-stone-600)); }
+.side-item:hover { background: rgb(var(--c-stone-100)); color: rgb(var(--c-stone-900)); }
+.side-active { background: var(--ep-green-wash); color: var(--ep-green-text); }
+
+/* Pantalla de carga: el logo tenue que "respira" y, encima, el mismo logo a todo color que se
+   ve solo a traves de una franja (mascara con degradado) que lo cruza de izquierda a derecha,
+   como una luz que le pasa por arriba. La franja se corre animando la posicion de la mascara;
+   con la mascara al 300% de ancho, entre 75% y 25% la franja atraviesa el logo y el resto del
+   ciclo queda afuera (una pausa entre pasada y pasada). */
+.ep-loader { position: relative; width: min(200px, 56vw); }
+.ep-loader img { display: block; width: 100%; height: auto; }
+.ep-loader-base { opacity: .28; animation: ep-breathe 2.4s ease-in-out infinite; }
+.ep-loader-shine {
+  position: absolute; inset: 0;
+  -webkit-mask-image: linear-gradient(100deg, transparent 41%, #000 50%, transparent 59%);
+  mask-image: linear-gradient(100deg, transparent 41%, #000 50%, transparent 59%);
+  -webkit-mask-size: 300% 100%; mask-size: 300% 100%;
+  -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+  animation: ep-shine 2.4s cubic-bezier(.45, 0, .25, 1) infinite;
+}
+@keyframes ep-shine {
+  0%, 12% { -webkit-mask-position: 100% 0; mask-position: 100% 0; }
+  88%, 100% { -webkit-mask-position: 0 0; mask-position: 0 0; }
+}
+@keyframes ep-breathe { 0%, 100% { opacity: .22; } 50% { opacity: .36; } }
+@media (prefers-reduced-motion: reduce) {
+  .ep-loader-base { opacity: 1; animation: none; }
+  .ep-loader-shine { display: none; }
+}
+
+/* Selector de color nativo como una muestra cuadrada (sin el marco gris del navegador). */
+.color-swatch { -webkit-appearance: none; appearance: none; padding: 2px; cursor: pointer; }
+.color-swatch::-webkit-color-swatch-wrapper { padding: 0; }
+.color-swatch::-webkit-color-swatch { border: none; border-radius: 4px; }
+.color-swatch::-moz-color-swatch { border: none; border-radius: 4px; }
+
+.cream-border { border-color: var(--line); }
+.field { background: var(--field); border: 1px solid var(--line-strong); color: rgb(var(--c-stone-900)); }
+.field:focus { border-color: rgb(var(--c-stone-500)); }
+.field::placeholder { color: rgb(var(--c-stone-400)); }
+.btn-secondary { background: var(--btn2); border: 1px solid var(--line-strong); color: rgb(var(--c-stone-900)); }
+.btn-secondary:hover:not(:disabled) { background: var(--btn2-hover); }
+.topbar { background: var(--topbar); }
+.track { background: var(--track); }
+.tone-neutral { background: var(--tone-neutral-bg); color: var(--tone-neutral-fg); }
+.tone-ok { background: var(--tone-ok-bg); color: var(--tone-ok-fg); }
+.tone-warn { background: var(--tone-warn-bg); color: var(--tone-warn-fg); }
+.tone-danger { background: var(--tone-danger-bg); color: var(--tone-danger-fg); }
+
 .scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
-.scrollbar-thin::-webkit-scrollbar-thumb { background: #D4CFC1; border-radius: 3px; }
+.scrollbar-thin::-webkit-scrollbar-thumb { background: var(--scroll-thumb); border-radius: 3px; }
 .scrollbar-thin::-webkit-scrollbar-track { background: transparent; }
 
 /* iOS hace zoom al enfocar un campo con fuente < 16 px: en el telefono, 16 px. */
@@ -43,8 +155,8 @@ body, html, #root { font-family: 'Geist Variable', system-ui, sans-serif; backgr
 
 /* Foco de teclado visible en todo control (WCAG 2.4.7, 3:1): varios campos usan outline-none. */
 :where(a, button, input, select, textarea, [tabindex]):focus-visible,
-:where(input[type=date]):focus-within { outline: 2px solid #0F1419 !important; outline-offset: 2px; }
-:where(.ink-bg) :where(a, button, input, select, textarea, [tabindex]):focus-visible { outline-color: #F5F2EC !important; }
+:where(input[type=date]):focus-within { outline: 2px solid var(--focus) !important; outline-offset: 2px; }
+:where(.ink-bg) :where(a, button, input, select, textarea, [tabindex]):focus-visible { outline-color: var(--tenant-on-ink) !important; }
 
 /* Movimiento reducido: sin transiciones ni animaciones si el sistema lo pide. */
 @media (prefers-reduced-motion: reduce) {

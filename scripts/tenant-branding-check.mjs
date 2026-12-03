@@ -1,7 +1,20 @@
 #!/usr/bin/env node
-// Prueba el branding por tenant (columnas de organizations, la vista publica, quien puede
-// editarlas) por el camino real: login con la llave publica, igual que haria el navegador.
+// Prueba la marca por organizacion por el camino real (login con la llave publica, igual
+// que el navegador): la vista publica, que el equipo ya NO edita la marca directo (desde
+// 0016 la administra el admin de plataforma) y el flujo de sugerencias de marca: el equipo
+// sugiere y retira, nadie de otra organizacion la ve, y solo el admin aprueba o rechaza.
+//
 //   SUPABASE_URL=... SUPABASE_ANON_KEY=... DEMO_PASSWORD=... node scripts/tenant-branding-check.mjs
+//   (opcional, para probar aprobar/rechazar) PLATFORM_ADMIN_EMAIL=... PLATFORM_ADMIN_PASSWORD=...
+//
+// Por defecto prueba con StartCo y los usuarios de demo. Para correrlo con las organizaciones
+// de QA (create-qa-dataset.mjs; DEMO_PASSWORD = la clave de .qa-credentials):
+//   BRAND_ORG_SLUG=qa-norte BRAND_TEAM_EMAIL=ana.norte@qa-test.example
+//   BRAND_SPONSOR_EMAIL=contacto.acme.norte@qa-test.example BRAND_OTHER_TEAM_EMAIL=bruno.sur@qa-test.example
+//
+// Lo que crea queda marcado como tenant-branding-check-<timestamp> (nota de la sugerencia y
+// nombre de los archivos): scripts/cleanup-test-data.mjs lo borra. Las sugerencias que
+// aprueba proponen el mismo color que ya tiene la organizacion, asi no le cambia la marca.
 import { createClient } from '@supabase/supabase-js';
 import { TEST_ORG_B } from './create-org.mjs';
 
@@ -12,11 +25,17 @@ if (!url || !anon || !password) {
   console.error('Faltan SUPABASE_URL, SUPABASE_ANON_KEY y/o DEMO_PASSWORD');
   process.exit(2);
 }
+const adminEmail = process.env.PLATFORM_ADMIN_EMAIL;
+const adminPassword = process.env.PLATFORM_ADMIN_PASSWORD;
+const ORG_SLUG = process.env.BRAND_ORG_SLUG || 'startco';
+const TEAM_EMAIL = process.env.BRAND_TEAM_EMAIL || 'juanga@startco.example';
+const SPONSOR_EMAIL = process.env.BRAND_SPONSOR_EMAIL || 'bc@sponsor.example';
+const OTHER_TEAM_EMAIL = process.env.BRAND_OTHER_TEAM_EMAIL || TEST_ORG_B.teamEmail;
 
-const STARTCO_ID = '00000000-0000-4000-8000-000000000001';
 // No hace falta que exista: la policy de storage compara el segmento del path contra
 // my_org_id() como texto, nunca verifica que la organizacion realmente exista.
 const FOREIGN_ID = '11111111-1111-4111-8111-111111111111';
+const tag = `tenant-branding-check-${Date.now()}`;
 
 let failed = 0;
 const check = (name, ok, extra = '') => {
@@ -30,56 +49,150 @@ async function login(email, pass = password) {
   if (error) throw new Error(`login ${email}: ${error.message}`);
   return c;
 }
+const svg = () => new Blob(['<svg xmlns="http://www.w3.org/2000/svg"/>'], { type: 'image/svg+xml' });
 
-// La vista publica es la unica forma de pintar el logo/colores ANTES de loguearse (login,
-// favicon): la prueba real es con un cliente sin sesion, no con uno ya autenticado.
+// La vista publica es la unica forma de pintar la marca ANTES de loguearse (login, favicon,
+// fuente, "by EventPlus"): la prueba real es con un cliente sin sesion.
+let org;
 {
   const anonClient = client();
-  const { data, error } = await anonClient.from('organizations_public').select('*').eq('slug', 'startco').maybeSingle();
-  check('anonimo lee el branding publico de StartCo', !error && data?.name === 'StartCo', error?.message);
-  check('el branding trae sus colores', data?.color_primary === '#0F1419' && data?.color_accent === '#C93D0C');
-
+  const { data, error } = await anonClient.from('organizations_public').select('*').eq('slug', ORG_SLUG).maybeSingle();
+  org = data;
+  check(`anonimo lee la marca publica de ${ORG_SLUG}`, !error && !!data?.name, error?.message);
+  check('la vista publica trae fuente, tamaño y logo de EventPlus',
+    data && 'font_family' in data && 'font_size' in data && typeof data.show_eventplus_login === 'boolean' && typeof data.show_eventplus_portal === 'boolean');
   const { data: full } = await anonClient.from('organizations').select('id');
   check('anonimo no lee la tabla completa de organizations (solo la vista)', (full || []).length === 0, `${full?.length}`);
+  const { data: reqs } = await anonClient.from('brand_requests').select('id');
+  check('anonimo no lee sugerencias de marca', (reqs || []).length === 0);
 }
 
-const team = await login('juanga@startco.example');
+const team = await login(TEAM_EMAIL);
+// El id sale de la fila que el equipo ya puede leer (la vista publica no lo expone).
+const { data: ownOrg } = await team.from('organizations').select('id').eq('slug', ORG_SLUG).single();
+const ORG_ID = ownOrg?.id;
+if (!ORG_ID) throw new Error(`${TEAM_EMAIL} no ve la organizacion ${ORG_SLUG}`);
 
-// El equipo edita la marca de su propia organizacion (lo deja en el mismo valor que ya
-// tenia, para no pisar el demo real -- lo que se prueba es que el UPDATE pasa por RLS).
+// El equipo ya no cambia la marca directo, ni sube a las carpetas del logo aplicado.
 {
-  const upd = await team.from('organizations').update({ color_accent: '#C93D0C' }).eq('id', STARTCO_ID).select();
-  check('el equipo guarda la marca de su propia organizacion', (upd.data || []).length === 1, upd.error?.message);
+  const upd = await team.from('organizations').update({ color_accent: org?.color_accent || '#33CA75' }).eq('id', ORG_ID).select();
+  check('el equipo NO guarda la marca directo (la administra EventPlus)', (upd.data || []).length === 0, upd.error?.message);
+  const ownLogo = await team.storage.from('org-logos').upload(`${ORG_ID}/logo/${tag}.svg`, svg());
+  check('el equipo NO sube a la carpeta del logo aplicado', !!ownLogo.error);
 }
 
-// No la de otra organizacion real (Org B, si ya se creo con scripts/create-org.mjs).
+// Archivos de una sugerencia: solo en <su org>/sugerencias/.
+const suggestPath = `${ORG_ID}/sugerencias/${tag}.svg`;
 {
-  let orgB;
-  try { orgB = await login(TEST_ORG_B.teamEmail); } catch { orgB = null; }
-  if (!orgB) {
-    console.log('SALTEADO chequeo cruzado con Org B (correr primero: node scripts/create-org.mjs)');
+  const own = await team.storage.from('org-logos').upload(suggestPath, svg());
+  check('el equipo sube un archivo a la carpeta de sugerencias de su organizacion', !own.error, own.error?.message);
+  const foreign = await team.storage.from('org-logos').upload(`${FOREIGN_ID}/sugerencias/${tag}.svg`, svg());
+  check('el equipo no sube nada a la carpeta de otra organizacion', !!foreign.error);
+}
+
+// Validacion de la sugerencia (la RPC no confia en lo que manda el cliente).
+{
+  const badFont = await team.rpc('request_brand_change', { p_changes: { font_family: 'comic-sans' }, p_note: tag });
+  check('una fuente fuera de la lista se rechaza', /SUGERENCIA_INVALIDA/.test(badFont.error?.message || ''), badFont.error?.message);
+  const badPath = await team.rpc('request_brand_change', { p_changes: { logo_path: `${FOREIGN_ID}/sugerencias/x.svg` }, p_note: tag });
+  check('un archivo de otra organizacion se rechaza', /SUGERENCIA_INVALIDA/.test(badPath.error?.message || ''), badPath.error?.message);
+  const badKey = await team.rpc('request_brand_change', { p_changes: { name: 'hackeado' }, p_note: tag });
+  check('un campo que no es de marca se rechaza', /SUGERENCIA_INVALIDA/.test(badKey.error?.message || ''), badKey.error?.message);
+  const empty = await team.rpc('request_brand_change', { p_changes: {}, p_note: tag });
+  check('una sugerencia vacia se rechaza', /SUGERENCIA_VACIA/.test(empty.error?.message || ''), empty.error?.message);
+}
+
+// Sugerir y retirar. Si la organizacion ya tiene una pendiente real, no se toca.
+const sameColor = org?.color_accent || '#33CA75';
+let created = null;
+{
+  const { data: pendingReal } = await team.from('brand_requests').select('id, note').eq('status', 'pendiente');
+  if ((pendingReal || []).length) {
+    console.log('SALTEADO sugerir/retirar: la organizacion ya tiene una sugerencia pendiente real');
   } else {
-    const cross = await team.from('organizations').update({ name: 'hackeado' }).eq('slug', TEST_ORG_B.slug).select();
-    check('StartCo no puede tocar la marca de otra organizacion', (cross.data || []).length === 0);
+    const req = await team.rpc('request_brand_change', { p_changes: { color_accent: sameColor, logo_path: suggestPath, font_size: 17 }, p_note: tag });
+    created = req.data;
+    check('el equipo manda una sugerencia de marca', !req.error && created?.status === 'pendiente', req.error?.message);
+    check('la sugerencia queda en su organizacion (derivada en la base)', created?.organization_id === ORG_ID);
+    const twice = await team.rpc('request_brand_change', { p_changes: { font_size: 15 }, p_note: tag });
+    check('no se puede mandar una segunda mientras hay una pendiente', /YA_HAY_SUGERENCIA/.test(twice.error?.message || ''), twice.error?.message);
+    const selfReview = await team.rpc('review_brand_change', { p_request: created?.id, p_decision: 'aprobada' });
+    check('el equipo no puede aprobar su propia sugerencia', /NO_AUTORIZADO|permission/i.test(selfReview.error?.message || ''), selfReview.error?.message);
+    const direct = await team.from('brand_requests').update({ status: 'aprobada' }).eq('id', created?.id).select();
+    check('el equipo no cambia el estado escribiendo directo en la tabla', (direct.data || []).length === 0);
+    // 0017: el archivo de una sugerencia pendiente (o de la marca aplicada) no se borra.
+    const inUse = await team.storage.from('org-logos').remove([suggestPath]);
+    check('el equipo no borra el archivo de su sugerencia pendiente', (inUse.data || []).length === 0, inUse.error?.message);
   }
 }
 
-// Storage: el equipo sube a su propia carpeta de org-logos (logo y favicon), nunca a otra.
+// Otra organizacion no ve ni toca esto.
 {
-  const svg = new Blob(['<svg xmlns="http://www.w3.org/2000/svg"/>'], { type: 'image/svg+xml' });
-  const ownLogo = await team.storage.from('org-logos').upload(`${STARTCO_ID}/logo/check-${Date.now()}.svg`, svg, { upsert: true });
-  check('el equipo sube un logo a su propia carpeta', !ownLogo.error, ownLogo.error?.message);
-  const ownFavicon = await team.storage.from('org-logos').upload(`${STARTCO_ID}/favicon/check-${Date.now()}.svg`, svg, { upsert: true });
-  check('el equipo sube un favicon a su propia carpeta', !ownFavicon.error, ownFavicon.error?.message);
-  const foreign = await team.storage.from('org-logos').upload(`${FOREIGN_ID}/logo/check-${Date.now()}.svg`, svg, { upsert: true });
-  check('el equipo no sube nada a la carpeta de otra organizacion', !!foreign.error, foreign.error?.message);
+  let orgB;
+  try { orgB = await login(OTHER_TEAM_EMAIL); } catch { orgB = null; }
+  if (!orgB) {
+    console.log('SALTEADO chequeo cruzado con Org B (correr primero: node scripts/create-org.mjs)');
+  } else {
+    const cross = await orgB.from('organizations').update({ name: 'hackeado' }).eq('id', ORG_ID).select();
+    check('otra organizacion no puede tocar esta marca', (cross.data || []).length === 0);
+    const { data: seen } = await orgB.from('brand_requests').select('id').eq('organization_id', ORG_ID);
+    check('otra organizacion no ve estas sugerencias', (seen || []).length === 0, `${seen?.length}`);
+    if (created) {
+      const w = await orgB.rpc('withdraw_brand_change', { p_request: created.id });
+      check('otra organizacion no puede retirar esta sugerencia', !!w.error, w.error?.message);
+    }
+  }
 }
 
-// Un contacto de patrocinador (no "team") no puede tocar la marca, aunque sea de su org.
+// Un contacto de patrocinador no ve ni sugiere cambios de marca.
 {
-  const bc = await login('bc@sponsor.example');
-  const asSponsor = await bc.from('organizations').update({ color_accent: '#000000' }).eq('id', STARTCO_ID).select();
-  check('un patrocinador no puede cambiar la marca (solo el equipo)', (asSponsor.data || []).length === 0);
+  const bc = await login(SPONSOR_EMAIL);
+  const asSponsor = await bc.from('organizations').update({ color_accent: '#000000' }).eq('id', ORG_ID).select();
+  check('un patrocinador no puede cambiar la marca', (asSponsor.data || []).length === 0);
+  const { data: seen } = await bc.from('brand_requests').select('id');
+  check('un patrocinador no ve las sugerencias de marca', (seen || []).length === 0);
+  const req = await bc.rpc('request_brand_change', { p_changes: { font_size: 15 }, p_note: tag });
+  check('un patrocinador no puede sugerir cambios de marca', /NO_AUTORIZADO|permission/i.test(req.error?.message || ''), req.error?.message);
+}
+
+if (created) {
+  const w = await team.rpc('withdraw_brand_change', { p_request: created.id });
+  check('el equipo retira su sugerencia', !w.error && w.data?.status === 'retirada', w.error?.message);
+}
+
+// El equipo borra el archivo de una sugerencia que ya no va (asi tampoco queda basura).
+{
+  const { data: removed, error } = await team.storage.from('org-logos').remove([suggestPath]);
+  check('el equipo borra un archivo de su carpeta de sugerencias', !error && (removed || []).length === 1, error?.message);
+}
+
+// Admin de plataforma: aprueba (se aplica a organizations) y rechaza.
+if (!adminEmail || !adminPassword) {
+  console.log('SALTEADO aprobar/rechazar (faltan PLATFORM_ADMIN_EMAIL y PLATFORM_ADMIN_PASSWORD)');
+} else {
+  const admin = await login(adminEmail, adminPassword);
+  const { data: pendingReal } = await team.from('brand_requests').select('id').eq('status', 'pendiente');
+  if ((pendingReal || []).length) {
+    console.log('SALTEADO aprobar/rechazar: la organizacion tiene una sugerencia pendiente real');
+  } else {
+    const r1 = await team.rpc('request_brand_change', { p_changes: { color_accent: sameColor }, p_note: tag });
+    const { data: adminSees } = await admin.from('brand_requests').select('id').eq('id', r1.data?.id);
+    check('el admin de plataforma ve la sugerencia', (adminSees || []).length === 1);
+    const ok = await admin.rpc('review_brand_change', { p_request: r1.data?.id, p_decision: 'aprobada', p_note: tag });
+    check('el admin aprueba la sugerencia', !ok.error && ok.data?.status === 'aprobada', ok.error?.message);
+    const again = await admin.rpc('review_brand_change', { p_request: r1.data?.id, p_decision: 'rechazada' });
+    check('una sugerencia ya revisada no se vuelve a revisar', /NO_ESTA_PENDIENTE/.test(again.error?.message || ''), again.error?.message);
+    const { data: after } = await client().from('organizations_public').select('color_accent').eq('slug', ORG_SLUG).maybeSingle();
+    check('al aprobar, el cambio se aplica a la organizacion', after?.color_accent?.toLowerCase() === sameColor.toLowerCase(), after?.color_accent);
+
+    const r2 = await team.rpc('request_brand_change', { p_changes: { font_family: 'lora' }, p_note: tag });
+    const no = await admin.rpc('review_brand_change', { p_request: r2.data?.id, p_decision: 'rechazada', p_note: `${tag} no por ahora` });
+    check('el admin rechaza con una nota', !no.error && no.data?.status === 'rechazada' && /no por ahora/.test(no.data?.review_note || ''), no.error?.message);
+    const { data: still } = await client().from('organizations_public').select('font_family').eq('slug', ORG_SLUG).maybeSingle();
+    check('al rechazar, la marca no cambia', still?.font_family !== 'lora', still?.font_family);
+    const { data: teamSees } = await team.from('brand_requests').select('review_note').eq('id', r2.data?.id).maybeSingle();
+    check('el equipo ve la nota del rechazo', /no por ahora/.test(teamSees?.review_note || ''));
+  }
 }
 
 console.log(failed ? `\n${failed} pruebas fallaron` : '\nTodas las pruebas pasaron');
