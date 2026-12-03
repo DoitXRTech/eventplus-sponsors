@@ -99,6 +99,8 @@ function OrgEditForm({ org, orgs, onCancel, onSaved }) {
 
   const uploadAsset = (action, onPath) => async (file) => {
     setError('');
+    // org-logos solo acepta imagenes de hasta 5 MB (0018): se avisa antes de subir.
+    if (!file.type.startsWith('image/')) { setError('Sube una imagen (PNG, SVG, JPG o ICO).'); return; }
     if (file.size > 5 * 1024 * 1024) { setError('El archivo pesa más de 5 MB.'); return; }
     const dataBase64 = await fileToBase64(file);
     const { data, error: err } = await invokeEdge('admin-console', { action, id: org.id, filename: file.name, contentType: file.type, dataBase64 });

@@ -88,6 +88,15 @@ const suggestPath = `${ORG_ID}/sugerencias/${tag}.svg`;
   check('el equipo sube un archivo a la carpeta de sugerencias de su organizacion', !own.error, own.error?.message);
   const foreign = await team.storage.from('org-logos').upload(`${FOREIGN_ID}/sugerencias/${tag}.svg`, svg());
   check('el equipo no sube nada a la carpeta de otra organizacion', !!foreign.error);
+  // 0018: el bucket solo acepta imagenes de hasta 5 MB.
+  const htmlPath = `${ORG_ID}/sugerencias/${tag}.html`;
+  const html = await team.storage.from('org-logos').upload(htmlPath, new Blob(['<html>hola</html>'], { type: 'text/html' }));
+  check('el bucket de logos no acepta archivos que no son imagenes', !!html.error);
+  const bigPath = `${ORG_ID}/sugerencias/${tag}-grande.png`;
+  const big = await team.storage.from('org-logos').upload(bigPath, new Blob([new Uint8Array(5 * 1024 * 1024 + 1)], { type: 'image/png' }));
+  check('el bucket de logos no acepta imagenes de mas de 5 MB', !!big.error);
+  const leaked = [!html.error && htmlPath, !big.error && bigPath].filter(Boolean);
+  if (leaked.length) await team.storage.from('org-logos').remove(leaked);
 }
 
 // Validacion de la sugerencia (la RPC no confia en lo que manda el cliente).
@@ -96,6 +105,9 @@ const suggestPath = `${ORG_ID}/sugerencias/${tag}.svg`;
   check('una fuente fuera de la lista se rechaza', /SUGERENCIA_INVALIDA/.test(badFont.error?.message || ''), badFont.error?.message);
   const badPath = await team.rpc('request_brand_change', { p_changes: { logo_path: `${FOREIGN_ID}/sugerencias/x.svg` }, p_note: tag });
   check('un archivo de otra organizacion se rechaza', /SUGERENCIA_INVALIDA/.test(badPath.error?.message || ''), badPath.error?.message);
+  // 0018: la ruta tiene que ser <org>/sugerencias/<archivo>, sin "." ni "..".
+  const dotPath = await team.rpc('request_brand_change', { p_changes: { logo_path: `${ORG_ID}/sugerencias/../../${FOREIGN_ID}/logo/x.svg` }, p_note: tag });
+  check('una ruta con ".." se rechaza', /SUGERENCIA_INVALIDA/.test(dotPath.error?.message || ''), dotPath.error?.message);
   const badKey = await team.rpc('request_brand_change', { p_changes: { name: 'hackeado' }, p_note: tag });
   check('un campo que no es de marca se rechaza', /SUGERENCIA_INVALIDA/.test(badKey.error?.message || ''), badKey.error?.message);
   const empty = await team.rpc('request_brand_change', { p_changes: {}, p_note: tag });

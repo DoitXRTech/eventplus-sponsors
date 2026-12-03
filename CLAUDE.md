@@ -125,7 +125,7 @@ La base hace cosas solas que la pantalla no muestra. Antes de escribir, revise q
 
 ### 8. Migraciones y datos
 
-- Cada cambio en la base es una migración nueva y numerada (la próxima es `0017_*.sql`), idempotente (`if not exists`, `drop policy if exists`) y con un comentario arriba que explique el porqué. No edite una migración ya aplicada.
+- Cada cambio en la base es una migración nueva y numerada (la próxima es `0019_*.sql`), idempotente (`if not exists`, `drop policy if exists`) y con un comentario arriba que explique el porqué. No edite una migración ya aplicada.
 - Después de cada migración, corra `npm run seed:build` para regenerar `seed.sql` y `setup.sql`. No edite esos dos archivos a mano.
 - Una columna `NOT NULL` nueva rompe todos los inserts que no la incluyen. Busque y actualice todo lo que escribe en esa tabla (`scripts/build-seed.mjs`, `scripts/seed-data.mjs`, `scripts/create-*.mjs`, Edge Functions y RPC). Así se rompió el reseed con `events.organization_id`.
 
