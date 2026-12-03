@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { LogOut, AlertCircle, CheckCircle2, Pencil, LogIn, Check, X } from 'lucide-react';
 import { supabase, SUPABASE_URL, ORG_LOGOS_BUCKET } from '../lib/supabase.js';
 import { humanEdgeError, humanError, invokeEdge, leaveOrg, fmtDate } from '../lib/store.jsx';
@@ -169,53 +169,17 @@ function OrgEditForm({ org, orgs, onCancel, onSaved }) {
 
 const goToOrg = (org) => window.location.assign(`/${org.slug}/`);
 
-// La cuenta del admin tiene UN solo perfil temporal (start_impersonation hace upsert por id):
-// si entrara a una segunda organizacion, cualquier pestaña que siguiera en la primera
-// empezaria a cargar los datos de la segunda. Por eso: una organizacion a la vez, en esta
-// misma pestaña, y para entrar a otra primero hay que salir de la actual.
-function ActiveOrgCard({ org, userId, onLeft }) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const leave = async () => {
-    setBusy(true); setError('');
-    const err = await leaveOrg(userId);
-    setBusy(false);
-    if (err) { setError('No se pudo salir de la organización. Intenta de nuevo.'); return; }
-    onLeft();
-  };
-  return (
-    <Card className="p-5 border-amber-200 bg-amber-50/60 space-y-3">
-      <div className="flex items-center gap-3">
-        <OrgLogo org={org} />
-        <div className="min-w-0 flex-1">
-          <div className="text-sm ink">Estás dentro de <b>{org.name}</b></div>
-          <div className="text-xs text-stone-600">Para entrar a otra organización, primero sal de esta.</div>
-        </div>
-      </div>
-      <div className="flex flex-wrap gap-2">
-        <Button kind="primary" size="sm" Icon={LogIn} onClick={() => goToOrg(org)}>Volver a {org.name}</Button>
-        <Button size="sm" busy={busy} onClick={leave}>Salir de {org.name}</Button>
-      </div>
-      {error && <div className="text-xs text-red-700 flex items-center gap-1.5"><AlertCircle size={12} /> {error}</div>}
-    </Card>
-  );
-}
-
-function OrgsList({ orgs, loading, onChanged, activeOrg, checkActive }) {
+// Entrar a una organizacion le da a la cuenta del admin UN perfil de equipo temporal
+// (start_impersonation hace upsert por id, asi que si estaba en otra pasa a esta). Abrir este
+// panel lo saca de la organizacion (AdminConsole): estar en el panel = no estar en ninguna.
+// Una pestaña que siguiera en la organizacion anterior muestra un aviso (Gate en App.jsx).
+function OrgsList({ orgs, loading, onChanged }) {
   const [editing, setEditing] = useState(null);
   const [impersonating, setImpersonating] = useState(null);
   const [impError, setImpError] = useState(null);
 
   const impersonate = async (org) => {
     setImpError(null);
-    if (activeOrg?.id === org.id) { goToOrg(org); return; }
-    // Se vuelve a mirar en el servidor: este panel pudo quedar abierto en otra pestaña
-    // mientras el admin entraba a una organizacion.
-    const current = await checkActive();
-    if (current && current.id !== org.id) {
-      setImpError({ id: org.id, text: `Ya estás dentro de ${current.name}. Sal de esa primero.` });
-      return;
-    }
     const ok = window.confirm(
       `Vas a entrar a "${org.name}" como parte de su equipo, con tu misma cuenta de admin.\nSe abre en esta pestaña. Para volver a este panel, usa "Salir y volver al panel" arriba de todo.\n\n¿Continuar?`,
     );
@@ -247,9 +211,7 @@ function OrgsList({ orgs, loading, onChanged, activeOrg, checkActive }) {
                       ? <div className="text-xs text-stone-500 truncate mt-0.5">{o.team.map((t) => t.email).join(', ')}</div>
                       : <div className="text-xs text-stone-400 italic mt-0.5">Sin usuarios de equipo</div>}
                   </div>
-                  <IconButton Icon={LogIn}
-                    label={activeOrg?.id === o.id ? `Volver a ${o.name}` : activeOrg ? `Sal de ${activeOrg.name} para entrar a ${o.name}` : `Entrar a ${o.name}`}
-                    disabled={impersonating === o.id || Boolean(activeOrg && activeOrg.id !== o.id)} onClick={() => impersonate(o)} />
+                  <IconButton Icon={LogIn} label={`Entrar a ${o.name}`} disabled={Boolean(impersonating)} onClick={() => impersonate(o)} />
                   <button onClick={() => setEditing(o.id)} aria-label={`Editar ${o.name}`} title="Editar"
                     className="w-8 h-8 rounded-md hover:bg-stone-100 inline-flex items-center justify-center flex-shrink-0"><Pencil size={14} className="text-stone-600" /></button>
                 </div>
@@ -446,27 +408,27 @@ export default function AdminConsole({ email, userId }) {
   const [orgs, setOrgs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
-  const [activeOrg, setActiveOrg] = useState(null);
+  const [leftBanner, setLeftBanner] = useState(null);
 
-  // En que organizacion esta "dentro" el admin ahora (su perfil temporal), o null.
-  const checkActive = useCallback(async () => {
-    const { data: prof } = await supabase.from('profiles').select('organization_id').eq('id', userId).maybeSingle();
-    let org = null;
-    if (prof?.organization_id) {
-      const { data } = await supabase.from('organizations').select('id, name, slug, logo_path, color_accent').eq('id', prof.organization_id).maybeSingle();
-      org = data;
-    }
-    setActiveOrg(org);
-    return org;
-  }, [userId]);
+  // Abrir el panel saca al admin de la organizacion en la que estaba (borra su perfil
+  // temporal), y se lo avisa. Solo al abrir, no al volver a la pestaña: si no, tener el panel
+  // abierto en otra pestaña lo sacaria de la organizacion cada vez que pasa por aca. El ref
+  // evita salir dos veces (React en desarrollo corre los efectos dos veces).
+  const leftOnOpen = useRef(false);
   useEffect(() => {
-    checkActive();
-    // Si sale (o entra) desde otra pestaña, al volver a esta se entera.
-    const onFocus = () => document.visibilityState === 'visible' && checkActive();
-    document.addEventListener('visibilitychange', onFocus);
-    window.addEventListener('focus', onFocus);
-    return () => { document.removeEventListener('visibilitychange', onFocus); window.removeEventListener('focus', onFocus); };
-  }, [checkActive]);
+    if (leftOnOpen.current) return;
+    leftOnOpen.current = true;
+    (async () => {
+      const { data: prof } = await supabase.from('profiles').select('organization_id').eq('id', userId).maybeSingle();
+      if (!prof) return;
+      const { data: org } = await supabase.from('organizations').select('name').eq('id', prof.organization_id).maybeSingle();
+      const name = org?.name || 'la organización';
+      const err = await leaveOrg(userId);
+      setLeftBanner(err
+        ? { kind: 'error', text: `No se pudo salir de ${name}. Recarga la página para intentar de nuevo.` }
+        : { kind: 'ok', text: `Saliste de ${name} al volver al panel.` });
+    })();
+  }, [userId]);
 
   const loadOrgs = async () => {
     setLoading(true);
@@ -492,9 +454,9 @@ export default function AdminConsole({ email, userId }) {
       </header>
       <main className="max-w-3xl mx-auto p-4 sm:p-8 space-y-6">
         {loadError && <Banner banner={{ kind: 'error', text: `No se pudieron cargar las organizaciones: ${humanEdgeError(loadError)}` }} />}
-        {activeOrg && <ActiveOrgCard org={activeOrg} userId={userId} onLeft={() => setActiveOrg(null)} />}
+        <Banner banner={leftBanner} />
         <BrandRequestsCard orgs={orgs} onChanged={loadOrgs} />
-        <OrgsList orgs={orgs} loading={loading} onChanged={loadOrgs} activeOrg={activeOrg} checkActive={checkActive} />
+        <OrgsList orgs={orgs} loading={loading} onChanged={loadOrgs} />
         <NewOrgForm orgs={orgs} onDone={loadOrgs} />
         <NewAdminForm />
         <ChangePasswordCard />

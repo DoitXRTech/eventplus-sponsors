@@ -319,12 +319,12 @@ function Gate() {
       <div className="flex justify-center gap-2"><Button kind="primary" onClick={reload}>Reintentar</Button><Button onClick={() => supabase.auth.signOut()}>Salir</Button></div>
     </Centered>
   );
-  // Admin de plataforma en una pestaña de organizacion que ya no corresponde: salio (quizas
-  // desde otra pestaña) o despues entro a otra. Nunca se mezclan datos: vuelve al panel.
+  // Admin de plataforma en una pestaña de organizacion que ya no corresponde: salio (abrir el
+  // panel lo saca, quizas desde otra pestaña) o despues entro a otra. Nunca se mezclan datos.
   if (platformAdmin && !me) return (
     <Centered>
       <h1 className="font-display text-2xl ink">Ya no estás dentro de esta organización</h1>
-      <p className="text-sm text-stone-600">Saliste de la organización, quizás desde otra pestaña. Para entrar a una, hazlo desde el panel de organizaciones.</p>
+      <p className="text-sm text-stone-600">Saliste de la organización: abrir el panel de admin, también en otra pestaña, te saca de la organización en la que estabas. Para volver a entrar, hazlo desde el panel.</p>
       <Button kind="primary" Icon={ArrowLeft} onClick={toPanel}>Ir al panel de organizaciones</Button>
     </Centered>
   );
