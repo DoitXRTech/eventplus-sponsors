@@ -2,7 +2,7 @@
 
 Plataforma de patrocinios de eventos para varias organizaciones. El equipo de cada organización lleva cada patrocinio de kickoff a post-evento (etapas, piezas para aprobar, contrato, propuesta, compromisos, inscritos, apadrinamientos, datos legales y conversación). Cada patrocinador tiene un portal para aprobar, pedir cambios, subir documentos e inscribir gente.
 
-Stack: Vite 5, React 18, Tailwind 3 y Supabase (Postgres con RLS, Auth por email y clave, Storage y Edge Functions en Deno). Interfaz en español, de tú, con montos en COP.
+Stack: Vite 5, React 18, Tailwind 3 y Supabase (Postgres con RLS, Auth por email y clave o con Google, Storage y Edge Functions en Deno). Interfaz en español, de tú, con montos en COP.
 
 Contexto: la primera base (Briam, 1 de noviembre) resolvió todo el flujo de patrocinios para un solo cliente, StartCo, con usuarios de prueba creados por script. Del 9 al 18 de noviembre se volvió multi-organización, con altas desde la app, Edge Functions, administrador de plataforma y marca por organización. Muchas reglas de esta guía salen de errores reales de esa transición: aparecieron en lo que el ticket no mencionaba.
 
@@ -21,6 +21,7 @@ npm run seed:build   # regenera supabase/seed.sql y supabase/setup.sql (migracio
 
 - Scripts contra la base: cada `scripts/*.mjs` dice en sus primeras líneas qué variables necesita y cómo se corre. En general, `SUPABASE_URL` más `SUPABASE_ANON_KEY` para los que entran como usuario (`rls-check.mjs` y los `*-check.mjs`), o `SUPABASE_SERVICE_ROLE_KEY` para los de administración. `DEMO_PASSWORD` es la clave de los usuarios de demo y QA.
 - `node scripts/rls-check.mjs`: permisos de cada rol y aislamiento entre organizaciones.
+- `APP_URL=https://<dominio>/ node scripts/login-google-check.mjs`: configuración del login con Google (proveedor activo, registro cerrado y URL de vuelta). No crea nada.
 - `node scripts/cleanup-test-data.mjs --dry-run` y después sin `--dry-run`: borra lo que dejaron las pruebas.
 - `node scripts/live-snapshot.mjs save` y `restore`: foto de los datos y del bucket antes de pruebas que escriben (`scripts/e2e-live.cjs`).
 - Stack local sin Docker: ver `local/README.md`; `./local/reset.sh` y `node local/e2e.cjs`.
@@ -41,7 +42,8 @@ npm run seed:build   # regenera supabase/seed.sql y supabase/setup.sql (migracio
 - `supabase/seed.sql` y `supabase/setup.sql` borran y vuelven a cargar los patrocinadores de ejemplo de StartCo. No los corra contra producción sin permiso explícito. `scripts/go-live.sh` es solo para instalar desde cero.
 - Organizaciones de prueba: StartCo (demo), Org B QA (`rls-check.mjs`), y QA Norte y QA Sur (`create-qa-dataset.mjs`). No las borre ni las modifique a mano.
 - El frontend se publica en Vercel (`vercel.json` manda todas las rutas a `index.html`; las variables se cargan con `scripts/vercel-env.sh`). Las Edge Functions se despliegan aparte en Supabase.
-- Se recomienda tener desactivado el registro abierto de Supabase Auth: las cuentas se crean desde la app.
+- El registro abierto de Supabase Auth tiene que estar apagado ("Allow new users to sign up"): las cuentas se crean desde la app. Con el registro abierto, quien entra con Google sin tener cuenta queda con un usuario sin acceso.
+- Login con Google: entra solo quien ya tiene cuenta con ese email (Supabase vincula Google a la cuenta existente). El botón aparece solo si Google está activado en Supabase Auth (`authProviders()` en `src/lib/supabase.js`). El cliente usa PKCE porque la vista va en el `#`. Se configura en Google Cloud (cliente OAuth con `https://<proyecto>.supabase.co/auth/v1/callback`) y en Supabase (Google con su client id y secret, y `https://<dominio>/**` en Redirect URLs, también para los previews de Vercel).
 
 ## Modelo y roles
 
@@ -167,7 +169,7 @@ En orden de prioridad. Cuando un punto quede resuelto, sáquelo de esta lista en
 
 1. **Búsqueda de usuarios sin paginar (error).** `findExistingIdentity` y `ensureAuthUser` en las dos Edge Functions, y `list_orgs` en `admin-console`, usan `listUsers({ perPage: 200 })` sin pasar de página. Con más de 200 usuarios, el chequeo de identidad no encuentra a los que quedan después, el alta falla con el error en inglés de Supabase y el panel del administrador muestra emails incompletos.
 2. **Dar de baja.** Desde la app no se puede quitar a alguien del equipo, sacarle el acceso a un contacto ni desactivar una organización o un administrador.
-3. **Recuperar la clave.** No hay "olvidé mi clave": la clave solo la ve quien crea al usuario. Depende de tener correo.
+3. **Recuperar la clave.** No hay "olvidé mi clave": la clave solo la ve quien crea al usuario. Quien tiene una cuenta de Google con ese email puede entrar con Google; para el resto, depende de tener correo.
 4. **Correo y HubSpot.** Quedaron fuera de alcance y se sacaron de la pantalla (la tarjeta de Integraciones y los contactos de HubSpot de la ficha). La app no envía avisos: el admin no se entera de una solicitud de cambio de marca nueva hasta que abre su panel. Las columnas `hubspot_contacts` y `hubspot_segments` siguen en `sponsors` sin uso.
 5. **Paquetes y etapas por organización.** Los niveles, precios, cupos y etapas son los de StartCo para todas las organizaciones. Están en `src/lib/catalog.js` y en `tier_ticket_capacity` / `tier_startup_capacity`.
 6. **Más de un evento por organización.** Hoy la app usa `events[0]`.
