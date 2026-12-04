@@ -61,6 +61,7 @@ let org;
   check(`anonimo lee la marca publica de ${ORG_SLUG}`, !error && !!data?.name, error?.message);
   check('la vista publica trae fuente, tamaño y logo de EventPlus',
     data && 'font_family' in data && 'font_size' in data && typeof data.show_eventplus_login === 'boolean' && typeof data.show_eventplus_portal === 'boolean');
+  check('la vista publica dice si se muestra el logo de la organizacion (0019)', data && typeof data.show_org_logo === 'boolean');
   const { data: full } = await anonClient.from('organizations').select('id');
   check('anonimo no lee la tabla completa de organizations (solo la vista)', (full || []).length === 0, `${full?.length}`);
   const { data: reqs } = await anonClient.from('brand_requests').select('id');

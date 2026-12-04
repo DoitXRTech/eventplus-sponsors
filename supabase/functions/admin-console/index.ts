@@ -198,9 +198,10 @@ Deno.serve(async (req) => {
     }
 
     if (body.action === "update_org") {
-      const { id, color_primary, color_accent, font_family, font_size, show_eventplus_login, show_eventplus_portal } = body as {
+      const { id, color_primary, color_accent, font_family, font_size, show_eventplus_login, show_eventplus_portal, show_org_logo } = body as {
         id: string; color_primary?: string | null; color_accent?: string | null;
         font_family?: string | null; font_size?: number | null; show_eventplus_login?: boolean; show_eventplus_portal?: boolean;
+        show_org_logo?: boolean;
       };
       const name = String(body.name || "").trim();
       if (!id || !name) return json({ error: "faltan_datos" }, 400);
@@ -227,6 +228,8 @@ Deno.serve(async (req) => {
       if (font_size !== undefined) update.font_size = font_size ?? null;
       if (typeof show_eventplus_login === "boolean") update.show_eventplus_login = show_eventplus_login;
       if (typeof show_eventplus_portal === "boolean") update.show_eventplus_portal = show_eventplus_portal;
+      // Ocultar el logo de la organizacion no lo borra: logo_path queda para volver a mostrarlo.
+      if (typeof show_org_logo === "boolean") update.show_org_logo = show_org_logo;
       const { data, error } = await admin.from("organizations")
         .update(update)
         .eq("id", id).select().single();
