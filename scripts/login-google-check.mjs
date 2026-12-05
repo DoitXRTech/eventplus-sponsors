@@ -43,15 +43,21 @@ if (google) {
   const callback = target?.searchParams.get('redirect_uri') || '';
   check('Google vuelve al callback de Supabase', callback === `${url}/auth/v1/callback`,
     callback === `${url}/auth/v1/callback` ? undefined : `${callback || 'sin redirect_uri'}: en Google Cloud, el cliente OAuth tiene que tener ${url}/auth/v1/callback`);
-  // El state es un JWT de Supabase que lleva la URL a la que se vuelve despues de Google
-  // (referrer). Si APP_URL no esta en Redirect URLs, Supabase la cambia por el Site URL.
-  let referrer = '';
+  // A donde se vuelve despues de Google. Antes el state era un JWT con la URL ya validada
+  // (referrer): si APP_URL no estaba en Redirect URLs, Supabase la cambiaba por el Site URL.
+  // Ahora el state es un id opaco y Supabase valida la URL recien en el callback, despues de
+  // Google: sin entrar con una cuenta real no hay como comprobarla.
+  const state = target?.searchParams.get('state') || '';
+  let referrer = null;
   try {
-    const payload = (target?.searchParams.get('state') || '').split('.')[1];
-    referrer = JSON.parse(Buffer.from(payload, 'base64url').toString()).referrer || '';
-  } catch { /* sin state legible */ }
-  check(`despues de Google vuelve a ${appUrl}`, referrer === appUrl,
-    referrer === appUrl ? undefined : `vuelve a ${referrer || '(no se pudo leer)'}: agrega ${new URL(appUrl).origin}/** en Authentication → URL Configuration → Redirect URLs`);
+    referrer = JSON.parse(Buffer.from(state.split('.')[1], 'base64url').toString()).referrer || '';
+  } catch { /* state opaco */ }
+  if (referrer === null) {
+    console.log(`SALTEADO despues de Google vuelve a ${appUrl}: Supabase lo valida recien al volver de Google. Revisa que ${new URL(appUrl).origin}/** este en Authentication → URL Configuration → Redirect URLs y pruebalo entrando con una cuenta.`);
+  } else {
+    check(`despues de Google vuelve a ${appUrl}`, referrer === appUrl,
+      referrer === appUrl ? undefined : `vuelve a ${referrer || 'otra URL'}: agrega ${new URL(appUrl).origin}/** en Authentication → URL Configuration → Redirect URLs`);
+  }
 }
 
 console.log(failed ? `\n${failed} ${failed === 1 ? 'fallo' : 'fallaron'}` : '\nTodas las pruebas pasaron');
