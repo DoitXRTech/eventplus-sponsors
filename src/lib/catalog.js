@@ -14,19 +14,15 @@ export const TIER_VALUES = {
   Founders: 18000000,
 };
 
-// bg: relleno con el texto fg encima. soft: fondo tenue, mezclado con transparente para que
-// sirva sobre la tarjeta en claro y en oscuro. Partner es casi negro: en oscuro se invierte
-// (--tier-dark en index.css).
-const soft = (c) => `color-mix(in srgb, ${c} 16%, transparent)`;
-export const TIER_COLORS = {
-  Partner:   { bg: 'var(--tier-dark)', fg: 'var(--tier-dark-fg)', soft: soft('rgb(var(--c-stone-500))') },
-  Unicorn:   { bg: '#C93D0C', fg: '#FFFFFF', soft: soft('#C93D0C') },
-  'Serie B': { bg: '#1B4332', fg: '#FFFFFF', soft: soft('#2D8A5F') },
-  'Serie A': { bg: '#2D5A87', fg: '#FFFFFF', soft: soft('#2D5A87') },
-  Seed:      { bg: '#8B5A3C', fg: '#FFFFFF', soft: soft('#8B5A3C') },
-  Preseed:   { bg: '#7A6E5D', fg: '#FFFFFF', soft: soft('#7A6E5D') },
-  Founders:  { bg: '#5F6B7A', fg: '#FFFFFF', soft: soft('#5F6B7A') },
+// Color de cada paquete y de cada etapa: los de EventPlus (los del modal de accesos y el morado
+// de su sistema de diseño), pintados como EventPlus pinta los accesos: el color al 20 % de
+// fondo y el texto en el mismo tono. Cada valor es una clase .cat-<color> de index.css, que se
+// combina con .cat-tag, .cat-bar, .cat-dot, .cat-soft o .cat-text. neutral es el gris de
+// EventPlus (Founders, el paquete de entrada, y Kickoff).
+export const TIER_CAT = {
+  Partner: 'pink', Unicorn: 'purple', 'Serie B': 'blue', 'Serie A': 'cyan', Seed: 'green', Preseed: 'yellow', Founders: 'neutral',
 };
+export const tierCat = (tier) => `cat-${TIER_CAT[tier] || 'neutral'}`;
 
 // "v" = incluido, "x" = no incluido, numero = cantidad
 const RAW_COMMITMENTS = [
@@ -81,13 +77,14 @@ export const ticketCapacity = capacityOf('tickets');
 export const startupCapacity = capacityOf('startups');
 
 export const STAGES = [
-  { key: 'kickoff',    label: 'Kickoff',         color: '#78716C', desc: 'Datos iniciales del patrocinador' },
-  { key: 'contract',   label: 'Contrato',        color: '#7A6E5D', desc: 'Negociación y firma del contrato' },
-  { key: 'production', label: 'Producción',      color: '#8B5A3C', desc: 'El equipo prepara las piezas' },
-  { key: 'approvals',  label: 'Aprobaciones',    color: '#C93D0C', desc: 'El patrocinador revisa las piezas' },
-  { key: 'sponsoring', label: 'Apadrinamientos', color: '#2D5A87', desc: 'Confirmando startups apadrinadas' },
-  { key: 'ready',      label: 'Listo para el evento', color: '#1B4332', desc: 'Todo aprobado' },
-  { key: 'post',       label: 'Post-evento',     color: 'var(--tier-dark)', fg: 'var(--tier-dark-fg)', desc: 'Evidencias, NPS y cierre' },
+  // cat: color de la etapa (ver TIER_CAT). Listo va en el verde de EventPlus, el de "aprobado".
+  { key: 'kickoff',    label: 'Kickoff',         cat: 'cat-neutral', desc: 'Datos iniciales del patrocinador' },
+  { key: 'contract',   label: 'Contrato',        cat: 'cat-blue',    desc: 'Negociación y firma del contrato' },
+  { key: 'production', label: 'Producción',      cat: 'cat-purple',  desc: 'El equipo prepara las piezas' },
+  { key: 'approvals',  label: 'Aprobaciones',    cat: 'cat-yellow',  desc: 'El patrocinador revisa las piezas' },
+  { key: 'sponsoring', label: 'Apadrinamientos', cat: 'cat-pink',    desc: 'Confirmando startups apadrinadas' },
+  { key: 'ready',      label: 'Listo para el evento', cat: 'cat-green', desc: 'Todo aprobado' },
+  { key: 'post',       label: 'Post-evento',     cat: 'cat-cyan',    desc: 'Evidencias, NPS y cierre' },
 ];
 
 // 'StartCo' es el valor guardado (check de sponsors.contract_type) para "contrato del

@@ -64,6 +64,7 @@ let org;
   check('la vista publica dice si se muestra el logo de la organizacion (0019)', data && typeof data.show_org_logo === 'boolean');
   check('la vista publica trae la opacidad de los colores, entre 10 y 100 (0020)',
     data && Number.isInteger(data.color_opacity) && data.color_opacity >= 10 && data.color_opacity <= 100, `${data?.color_opacity}`);
+  check('la vista publica dice si se muestra el nombre al lado del logo (0021)', data && typeof data.show_org_name === 'boolean');
   const { data: full } = await anonClient.from('organizations').select('id');
   check('anonimo no lee la tabla completa de organizations (solo la vista)', (full || []).length === 0, `${full?.length}`);
   const { data: reqs } = await anonClient.from('brand_requests').select('id');

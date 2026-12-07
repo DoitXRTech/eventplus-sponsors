@@ -25,7 +25,7 @@ const TABS = [
 
 const Check = ({ ok, label, detail }) => (
   <div className="flex items-start gap-2.5 py-1.5">
-    {ok ? <CheckCircle2 size={16} className="text-emerald-700 flex-shrink-0 mt-0.5" /> : <Circle size={16} className="text-stone-300 flex-shrink-0 mt-0.5" />}
+    {ok ? <CheckCircle2 size={16} className="ok-text flex-shrink-0 mt-0.5" /> : <Circle size={16} className="text-stone-300 flex-shrink-0 mt-0.5" />}
     <div className="min-w-0"><div className={`text-sm ${ok ? 'text-stone-500' : 'ink'}`}>{label}</div>{detail && <div className="text-xs text-stone-500">{detail}</div>}</div>
   </div>
 );
@@ -60,7 +60,7 @@ function Header({ s, setView }) {
       <div className="mt-5 flex gap-1" aria-label={`Etapa ${idx + 1} de ${STAGES.length}`}>
         {STAGES.map((st, i) => (
           <div key={st.key} className="flex-1 min-w-0">
-            <div className="h-1.5 rounded-full" style={{ background: i <= idx ? st.color : 'var(--track)' }} />
+            <div className={`h-1.5 rounded-full ${i <= idx ? `cat-dot ${st.cat}` : 'track'}`} />
             <div className={`text-xs mt-1.5 truncate hidden sm:block ${i === idx ? 'ink font-medium' : 'text-stone-500'}`}>{st.label}</div>
           </div>
         ))}
@@ -110,7 +110,7 @@ function SponsorAccess({ s }) {
           </div>
         )}
       {msg && (
-        <div className={`text-xs flex items-start gap-1.5 whitespace-pre-line ${msg.kind === 'error' ? 'text-red-700' : 'text-emerald-700'}`}>
+        <div className={`text-xs flex items-start gap-1.5 whitespace-pre-line ${msg.kind === 'error' ? 'danger-text' : 'ok-text'}`}>
           {msg.kind === 'error' ? <AlertCircle size={13} className="mt-0.5 flex-shrink-0" /> : <CheckCircle2 size={13} className="mt-0.5 flex-shrink-0" />} {msg.text}
         </div>
       )}
@@ -177,10 +177,10 @@ function Overview({ s, data, go }) {
         {s.activity.length === 0 ? <Empty>Sin actividad todavía.</Empty> : (
           <div className="space-y-3">
             {s.activity.slice(0, 6).map((a) => {
-              const k = ACTIVITY_ICON[a.kind] || { Icon: CheckCircle2, color: '#7A6E5D' };
+              const k = ACTIVITY_ICON[a.kind] || { Icon: CheckCircle2, cat: 'cat-neutral' };
               return (
                 <div key={a.id} className="flex items-start gap-2.5">
-                  <k.Icon size={14} style={{ color: k.color }} className="mt-0.5 flex-shrink-0" />
+                  <k.Icon size={14} className={`mt-0.5 flex-shrink-0 cat-text ${k.cat}`} aria-hidden="true" />
                   <div className="min-w-0"><div className="text-sm text-stone-800">{a.text}</div><div className="text-xs text-stone-500">{ago(a.created_at)}{a.actor_name ? ` · ${a.actor_name}` : ''}</div></div>
                 </div>
               );
@@ -255,7 +255,7 @@ function AssetRow({ a, s }) {
         {(a.status === 'produccion' || a.status === 'cambios') && <FileButton size="sm" Icon={Upload} busy={busy} onFile={resubmit}>{a.status === 'cambios' ? 'Subir corrección' : 'Subir archivo'}</FileButton>}
         {a.status === 'produccion' && <IconButton Icon={Trash2} label={`Borrar ${a.name}`} onClick={async () => window.confirm(`¿Borrar la pieza ${a.name}?`) && await run(() => supabase.from('assets').delete().eq('id', a.id), 'Pieza borrada') && removeFile(a.file_path)} />}
       </div>
-      {a.status === 'cambios' && a.review_note && <div className="mt-2 ml-7 px-3 py-2 rounded-lg bg-red-50 text-xs text-red-900">Cambios pedidos: {a.review_note}</div>}
+      {a.status === 'cambios' && a.review_note && <div className="mt-2 ml-7 px-3 py-2 rounded-lg border danger-surface text-xs text-stone-800">Cambios pedidos: {a.review_note}</div>}
     </div>
   );
 }
@@ -328,7 +328,7 @@ function Contract({ s }) {
         </div>
         {s.contract_status !== 'Firmado'
           ? <Button kind="primary" size="sm" Icon={CheckCircle2} onClick={() => upd({ contract_status: 'Firmado' }, 'Contrato marcado como firmado')}>Marcar como firmado</Button>
-          : <div className="text-sm text-emerald-800 inline-flex items-center gap-1.5"><CheckCircle2 size={14} /> Firmado {s.contract_signed_at ? `el ${fmtDate(s.contract_signed_at)}` : ''}</div>}
+          : <div className="text-sm ok-text inline-flex items-center gap-1.5"><CheckCircle2 size={14} /> Firmado {s.contract_signed_at ? `el ${fmtDate(s.contract_signed_at)}` : ''}</div>}
         <div>
           <Label>Archivos del contrato</Label>
           <div className="mt-2"><DocumentList sponsor={s} kind="contrato" folder="contrato" canUpload uploadLabel="Subir contrato" empty="Todavía no hay un contrato subido." /></div>

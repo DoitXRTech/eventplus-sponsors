@@ -26,7 +26,7 @@ export default function ChangePasswordCard({ className = '' }) {
     <Card className={`p-5 sm:p-6 space-y-3 ${className}`}>
       <div className="font-display text-lg ink">Mi clave</div>
       {msg && (
-        <div className={`text-xs flex items-center gap-1.5 ${msg.kind === 'error' ? 'text-red-700' : 'text-emerald-700'}`}>
+        <div className={`text-xs flex items-center gap-1.5 ${msg.kind === 'error' ? 'danger-text' : 'ok-text'}`}>
           {msg.kind === 'error' ? <AlertCircle size={13} /> : <CheckCircle2 size={13} />} {msg.text}
         </div>
       )}

@@ -46,12 +46,20 @@ export const accentWash = (accent, opacity, mode) => {
 const DEFAULT = {
   name: null, slug: null, logoUrl: null, faviconUrl: null, ...DEFAULT_COLORS, colorOpacity: DEFAULT_OPACITY,
   fontFamily: DEFAULT_FONT, fontSize: DEFAULT_FONT_SIZE, showEventplusLogin: true, showEventplusPortal: true, showOrgLogo: true,
+  showOrgName: true,
 };
 const accentFavicon = (color) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" rx="14" fill="${color}"/></svg>`)}`;
 
 const Ctx = createContext(DEFAULT);
 const ApplyCtx = createContext(() => {});
 export const useTenant = () => useContext(Ctx);
+// El nombre que va al lado del logo (login, panel y portal), o null si el admin lo oculto
+// (0021, para logos que ya traen el nombre escrito) o si no hay organizacion. Ocultarlo no
+// lo saca de los textos ("tu contacto en ..."), ni del titulo de la pestaña.
+export const useShownName = () => {
+  const { name, showOrgName } = useContext(Ctx);
+  return name && showOrgName ? name : null;
+};
 export const useApplyOrg = () => useContext(ApplyCtx);
 
 export const slugFromPath = () => window.location.pathname.split('/').filter(Boolean)[0] || null;
@@ -80,14 +88,16 @@ const fromRow = (row) => ({
   showEventplusPortal: row.show_eventplus_portal !== false,
   // Sin la columna (base sin 0019) se muestra, como hasta ahora.
   showOrgLogo: row.show_org_logo !== false,
+  // Sin la columna (base sin 0021) se muestra, como hasta ahora.
+  showOrgName: row.show_org_name !== false,
 });
 
 // Variables CSS de marca (las usa src/index.css). Como fondo, los dos colores van mezclados
 // con la tarjeta a la opacidad de la organizacion (inkWash / accentWash); el texto encima y la
 // version "para leer" se calculan por contraste, para que un color claro (ej. celeste) no
 // deje textos ilegibles. Como la mezcla depende del modo, casi todas van de a dos (-l en modo
-// claro, -d en oscuro) y el modo elige en CSS. --tenant-accent queda lleno: barras de
-// progreso y puntitos, que al 20 % casi no se verian.
+// claro, -d en oscuro) y el modo elige en CSS. --tenant-accent queda lleno para los puntitos,
+// que al 20 % casi no se verian (las barras de progreso van en los colores de EventPlus).
 export function brandVars(ink, accent, opacity = DEFAULT_OPACITY) {
   const vars = {
     '--tenant-ink': ink,
@@ -160,8 +170,9 @@ export function TenantProvider({ children }) {
 
   useEffect(() => { applyFont(tenant.fontFamily, tenant.fontSize); }, [tenant.fontFamily, tenant.fontSize]);
 
-  // Favicon: el de la organizacion; si no tiene, el de EventPlus, salvo que la organizacion
-  // vaya sin marca de EventPlus (entonces un cuadrado de su color de acento).
+  // Favicon: el de la organizacion; si no tiene, el de EventPlus (el mismo del admin de
+  // EventPlus, GreenAndWhiteIcon.svg), salvo que la organizacion vaya sin marca de EventPlus
+  // (entonces un cuadrado de su color de acento).
   useEffect(() => {
     let link = document.querySelector("link[rel~='icon']");
     if (!link) { link = document.createElement('link'); link.rel = 'icon'; document.head.appendChild(link); }

@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { X, Download, Loader2, AlertCircle, CheckCircle2, Copy } from 'lucide-react';
-import { TIER_COLORS, STAGES, initialsOf } from './lib/catalog.js';
+import { tierCat, STAGES, initialsOf } from './lib/catalog.js';
 import { useStore, useSignedUrl, signedUrl, hasFile } from './lib/store.jsx';
 import { isHex, isLight, onColor } from './lib/color.js';
 import { useTheme, setTheme } from './lib/theme.js';
@@ -58,8 +58,8 @@ export function EventplusLogo({ onDark, className = 'h-5' }) {
 
 // Logo de la organizacion (fondo blanco de verdad: los logos suelen venir pensados para
 // blanco), o su inicial sobre el acento lavado (.accent-wash) si no subio logo. Sin organizacion, el
-// isotipo de EventPlus. Si el admin oculto el logo de la organizacion, no se muestra nada y
-// queda solo su nombre.
+// isotipo de EventPlus. Si el admin oculto el logo de la organizacion (0019), no se muestra
+// nada; el nombre de al lado se oculta aparte (0021, useShownName en tenant.jsx).
 export function BrandMark({ size = 36 }) {
   const { name, logoUrl, showOrgLogo } = useTenant();
   if (name && !showOrgLogo) return null;
@@ -115,12 +115,12 @@ export function ThemeToggle({ onInk = false, className = '' }) {
   );
 }
 
+// Paquete como EventPlus pinta los accesos: el color al 20 %, el texto en el mismo tono y
+// radio de 4 px.
 export const TierPill = ({ tier, size = 'sm' }) => {
-  const c = TIER_COLORS[tier] || TIER_COLORS.Founders;
   const sz = size === 'lg' ? 'px-3 py-1 text-sm' : 'px-2 py-0.5 text-xs';
   return (
-    <span className={`inline-flex items-center gap-1 rounded-full font-semibold whitespace-nowrap ${sz}`}
-      style={{ background: c.bg, color: c.fg }}>{tier}</span>
+    <span className={`inline-flex items-center gap-1 rounded font-medium whitespace-nowrap cat-tag ${tierCat(tier)} ${sz}`}>{tier}</span>
   );
 };
 
@@ -128,7 +128,7 @@ export const StageDot = ({ stage }) => {
   const s = STAGES.find((x) => x.key === stage);
   return (
     <span className="inline-flex items-center gap-1.5">
-      <span className="w-1.5 h-1.5 rounded-full" style={{ background: s?.color }} />
+      <span className={`w-1.5 h-1.5 rounded-full cat-dot ${s?.cat || 'cat-neutral'}`} />
       <span className="text-xs text-stone-600">{s?.label}</span>
     </span>
   );
@@ -216,13 +216,13 @@ export function ColorField({ name, value, onChange, opacity, tone = 'ink' }) {
           onChange={(e) => onChange(e.target.value)} className="color-swatch w-9 h-9 rounded-md border cream-border bg-white flex-shrink-0" />
         <input aria-label={`${name} en hexadecimal`} value={value} maxLength={7} spellCheck={false}
           onChange={(e) => onChange(e.target.value.startsWith('#') ? e.target.value : `#${e.target.value}`)}
-          className={`field w-28 min-h-[36px] px-2.5 py-1.5 rounded-md text-sm font-mono outline-none ${valid ? '' : '!border-red-500'}`} />
+          className={`field w-28 min-h-[36px] px-2.5 py-1.5 rounded-md text-sm font-mono outline-none ${valid ? '' : '!border-[color:var(--ep-danger)]'}`} />
         {valid && (
           <span title="Así se lee un texto encima de este color" className="px-2 min-h-[28px] inline-flex items-center rounded text-xs font-semibold border cream-border flex-shrink-0"
             style={{ background: sample.bg, color: sample.fg }}>Texto</span>
         )}
       </div>
-      {!valid && <p className="mt-1 text-xs text-red-700">Escribe un color como #33CA75.</p>}
+      {!valid && <p className="mt-1 text-xs danger-text">Escribe un color como #33CA75.</p>}
       {valid && isLight(value) && <p className="mt-1 text-xs text-stone-500 leading-snug">Color claro: los textos encima y los títulos se muestran oscuros para que se lean.</p>}
     </div>
   );
@@ -306,22 +306,23 @@ export function Toast() {
 }
 
 const AV = { 7: 'w-7 h-7', 8: 'w-8 h-8', 9: 'w-9 h-9', 10: 'w-10 h-10' };
-// brand: 'ink' | 'accent' pinta con el color de la organizacion (y el texto que contrasta).
+// brand: 'ink' | 'accent' pinta con el color de la organizacion lavado a su opacidad (.ink-bg,
+// .accent-wash), con el texto que contrasta.
+const AV_BRAND = { ink: 'ink-bg', accent: 'accent-wash' };
 export const Avatar = ({ name, size = 8, color, brand, className = '' }) => (
-  <div className={`${AV[size]} rounded-full flex items-center justify-center text-xs font-semibold flex-shrink-0 ${brand ? `${brand}-bg` : color ? 'text-[#fff]' : 'bg-stone-200 text-stone-700'} ${className}`}
+  <div className={`${AV[size]} rounded-full flex items-center justify-center text-xs font-semibold flex-shrink-0 ${brand ? AV_BRAND[brand] : color ? 'text-[#fff]' : 'bg-stone-200 text-stone-700'} ${className}`}
     style={color ? { background: color } : {}}>{initialsOf(name)}</div>
 );
 
-// Logo del patrocinador: el archivo real si lo hay, si no las iniciales con el color del tier.
+// Logo del patrocinador: el archivo real si lo hay, si no las iniciales con el color de su
+// paquete (lavado, como la etiqueta del paquete).
 export function SponsorLogo({ sponsor, size = 'md' }) {
   const url = useSignedUrl(sponsor.logo_path);
   const dims = { sm: 'w-7 h-7 text-xs rounded-md', md: 'w-9 h-9 text-xs rounded-md', lg: 'w-12 h-12 text-sm rounded-lg', xl: 'w-16 h-16 text-lg rounded-xl' }[size];
   // Fondo blanco de verdad (no el de la tarjeta): los logos suelen venir pensados para blanco.
   if (url) return <img src={url} alt={`Logo de ${sponsor.name}`} className={`${dims} object-contain bg-[#fff] border cream-border flex-shrink-0`} />;
-  const c = TIER_COLORS[sponsor.tier] || TIER_COLORS.Founders;
   return (
-    <div className={`${dims} font-semibold flex items-center justify-center flex-shrink-0`}
-      style={{ background: c.bg, color: c.fg }}>{sponsor.initials}</div>
+    <div className={`${dims} font-semibold flex items-center justify-center flex-shrink-0 cat-tag ${tierCat(sponsor.tier)}`}>{sponsor.initials}</div>
   );
 }
 

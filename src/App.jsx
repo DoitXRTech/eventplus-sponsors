@@ -4,7 +4,7 @@ import {
 } from 'lucide-react';
 import { supabase, configured, authProviders } from './lib/supabase.js';
 import { StoreProvider, useStore, leaveOrg } from './lib/store.jsx';
-import { TenantProvider, useTenant } from './lib/tenant.jsx';
+import { TenantProvider, useTenant, useShownName } from './lib/tenant.jsx';
 import { stripDiacritics } from './lib/catalog.js';
 import { Button, Input, SponsorLogo, Toast, EventplusLogo, ThemeToggle, BrandMark, LoadingScreen } from './ui.jsx';
 import Dashboard from './views/Dashboard.jsx';
@@ -65,6 +65,7 @@ const GoogleLogo = () => (
 // abajo. Sin organizacion (raiz, admin de plataforma): la marca es EventPlus.
 function Login() {
   const { name, showEventplusLogin } = useTenant();
+  const shownName = useShownName();
   const contact = name ? `tu contacto en ${name}` : 'quien te dio la cuenta';
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -110,8 +111,8 @@ function Login() {
           <div className="flex items-center gap-2.5">
             <BrandMark size={40} />
             <div className="min-w-0">
-              <div className="font-display text-xl leading-tight ink truncate">{name}</div>
-              <div className="text-[0.8125rem] text-stone-500">Patrocinios</div>
+              <div className="font-display text-xl leading-tight ink truncate">{shownName || 'Patrocinios'}</div>
+              {shownName ? <div className="text-[0.8125rem] text-stone-500">Patrocinios</div> : <span className="sr-only">{name}</span>}
             </div>
           </div>
         ) : (
@@ -139,7 +140,7 @@ function Login() {
         )}
         <Input label="Email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
         <Input label="Clave" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
-        {shownError && <div role="alert" className="text-sm text-red-700 flex items-start gap-1.5"><AlertCircle size={14} className="shrink-0 mt-0.5" aria-hidden="true" /> {shownError}</div>}
+        {shownError && <div role="alert" className="text-sm danger-text flex items-start gap-1.5"><AlertCircle size={14} className="shrink-0 mt-0.5" aria-hidden="true" /> {shownError}</div>}
         <button type="submit" disabled={busy} className="w-full ep-wash rounded-md min-h-[40px] max-sm:min-h-[44px] text-sm font-semibold inline-flex items-center justify-center gap-2 disabled:opacity-60">
           {busy && <Loader2 size={14} className="animate-spin" />} Entrar
         </button>
@@ -163,15 +164,18 @@ const Centered = ({ children }) => (
   </div>
 );
 
-// Nombre de la organizacion con su logo (o la inicial sobre su color de acento).
+// Nombre de la organizacion con su logo (o la inicial sobre su color de acento). Si el admin
+// oculto el nombre, la linea principal dice "Patrocinios" y el nombre queda para lectores de
+// pantalla.
 function OrgBlock({ size = 32, muted = 'text-stone-500' }) {
   const { name } = useTenant();
+  const shownName = useShownName();
   return (
     <div className="flex items-center gap-2.5 min-w-0">
       <BrandMark size={size} />
       <div className="flex-1 min-w-0">
-        <div className="font-display text-[0.9375rem] leading-tight truncate">{name || 'Patrocinios'}</div>
-        {name && <div className={`text-xs ${muted}`}>Patrocinios</div>}
+        <div className="font-display text-[0.9375rem] leading-tight truncate">{shownName || 'Patrocinios'}</div>
+        {shownName ? <div className={`text-xs ${muted}`}>Patrocinios</div> : name && <span className="sr-only">{name}</span>}
       </div>
     </div>
   );
@@ -309,7 +313,7 @@ function ImpersonationBanner() {
     window.location.assign('/');
   };
   return (
-    <div className="bg-amber-100 text-amber-950 border-b border-amber-200 px-4 sm:px-8 py-2 text-xs flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
+    <div className="warn-surface text-stone-900 border-b px-4 sm:px-8 py-2 text-xs flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
       <span>Estás dentro de <b>{name || 'esta organización'}</b> como admin de plataforma. Lo que hagas queda a nombre de &quot;Admin de plataforma&quot;.</span>
       <button onClick={exit} disabled={busy} className="inline-flex items-center gap-1.5 font-medium underline flex-shrink-0 disabled:opacity-60">
         {busy ? <Loader2 size={12} className="animate-spin" /> : <ArrowLeft size={12} />} Salir y volver al panel

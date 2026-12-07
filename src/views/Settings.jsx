@@ -42,7 +42,7 @@ function TeamCard() {
         ))}
       </div>
       {msg && (
-        <div className={`text-xs flex items-start gap-1.5 whitespace-pre-line ${msg.kind === 'error' ? 'text-red-700' : 'text-emerald-700'}`}>
+        <div className={`text-xs flex items-start gap-1.5 whitespace-pre-line ${msg.kind === 'error' ? 'danger-text' : 'ok-text'}`}>
           {msg.kind === 'error' ? <AlertCircle size={13} className="mt-0.5 flex-shrink-0" /> : <CheckCircle2 size={13} className="mt-0.5 flex-shrink-0" />} {msg.text}
         </div>
       )}
@@ -235,7 +235,8 @@ function BrandCard() {
         ))}
       </div>
       {org.logo_path && <a href={orgAssetUrl(org.logo_path)} target="_blank" rel="noreferrer" className="text-xs accent-text underline">Ver el logo en tamaño completo</a>}
-      {org.show_org_logo === false && <p className="text-xs text-stone-500">EventPlus ocultó el logo: en el login, el panel y el portal se ve solo el nombre de {org.name}.</p>}
+      {org.show_org_logo === false && <p className="text-xs text-stone-500">EventPlus ocultó el logo: en el login, el panel y el portal no se ve el logo de {org.name}.</p>}
+      {org.show_org_name === false && <p className="text-xs text-stone-500">EventPlus ocultó el nombre al lado del logo: en el login, el panel y el portal dice &quot;Patrocinios&quot; en lugar de {org.name}.</p>}
 
       {pending && (
         <div className="rounded-2xl border cream-border bg-stone-50 p-4 space-y-2">

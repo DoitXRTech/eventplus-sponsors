@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { LogOut, AlertCircle, CheckCircle2, Pencil, LogIn, Check, X } from 'lucide-react';
+import { LogOut, AlertCircle, CheckCircle2, Pencil, LogIn, Check, X, ChevronDown } from 'lucide-react';
 import { supabase, SUPABASE_URL, ORG_LOGOS_BUCKET } from '../lib/supabase.js';
 import { humanEdgeError, humanError, invokeEdge, leaveOrg, fmtDate } from '../lib/store.jsx';
 import { DEFAULT_COLORS, DEFAULT_OPACITY, orgSlug, orgLink, accentWash } from '../lib/tenant.jsx';
@@ -19,7 +19,7 @@ function Banner({ banner }) {
   if (!banner) return null;
   const err = banner.kind === 'error';
   return (
-    <div className={`px-4 py-3 rounded-xl text-sm flex items-start gap-2.5 ${err ? 'bg-red-50 text-red-700 border border-red-200' : 'bg-emerald-50 text-emerald-800 border border-emerald-200'}`}>
+    <div className={`px-4 py-3 rounded-xl text-sm flex items-start gap-2.5 ${err ? 'border danger-surface text-stone-900' : 'tone-ok'}`}>
       {err ? <AlertCircle size={16} className="mt-0.5 flex-shrink-0" /> : <CheckCircle2 size={16} className="mt-0.5 flex-shrink-0" />}
       <div className="whitespace-pre-line">{banner.text}</div>
     </div>
@@ -49,9 +49,9 @@ function OrgLink({ slug, previous, note }) {
     <div>
       <CopyRow label="Link de la organización" value={orgLink(slug)} />
       {note
-        ? <p className={`text-xs mt-1 leading-snug ${note.kind === 'error' ? 'text-red-700' : 'text-amber-700'}`}>{note.text}</p>
+        ? <p className={`text-xs mt-1 leading-snug ${note.kind === 'error' ? 'danger-text' : 'warn-text'}`}>{note.text}</p>
         : previous && previous !== slug && (
-          <p className="text-xs text-amber-700 mt-1 leading-snug">Al cambiar el nombre cambia el link: el anterior ({orgLink(previous)}) va a dejar de mostrar la marca.</p>
+          <p className="text-xs warn-text mt-1 leading-snug">Al cambiar el nombre cambia el link: el anterior ({orgLink(previous)}) va a dejar de mostrar la marca.</p>
         )}
     </div>
   );
@@ -76,7 +76,7 @@ function OrgEditForm({ org, orgs, onCancel, onSaved }) {
     font_family: org.font_family || DEFAULT_FONT, font_size: org.font_size || DEFAULT_FONT_SIZE,
     color_opacity: org.color_opacity ?? DEFAULT_OPACITY,
     show_eventplus_login: org.show_eventplus_login !== false, show_eventplus_portal: org.show_eventplus_portal !== false,
-    show_org_logo: org.show_org_logo !== false,
+    show_org_logo: org.show_org_logo !== false, show_org_name: org.show_org_name !== false,
   });
   const [logoPath, setLogoPath] = useState(org.logo_path);
   const [faviconPath, setFaviconPath] = useState(org.favicon_path);
@@ -126,7 +126,7 @@ function OrgEditForm({ org, orgs, onCancel, onSaved }) {
         <OrgLogo org={{ ...org, logo_path: logoPath, color_accent: f.color_accent }} opacity={f.color_opacity} />
         <div className="text-sm ink">Editando <b>{org.name}</b></div>
       </div>
-      {error && <div className="text-xs text-red-700 flex items-center gap-1.5"><AlertCircle size={12} /> {error}</div>}
+      {error && <div className="text-xs danger-text flex items-center gap-1.5"><AlertCircle size={12} /> {error}</div>}
       <div className="flex flex-wrap gap-4">
         <div>
           <span className="block text-xs font-medium text-stone-600 mb-1">Logo</span>
@@ -162,11 +162,18 @@ function OrgEditForm({ org, orgs, onCancel, onSaved }) {
       </div>
       <FontSample fontKey={f.font_family} size={f.font_size} />
       <fieldset className="space-y-2">
-        <legend className="text-xs font-medium text-stone-600 mb-1">Logos</legend>
+        <legend className="text-xs font-medium text-stone-600 mb-1">Logos y nombre</legend>
         <label className="flex items-start gap-2 text-sm text-stone-800 min-h-[32px]">
           <input type="checkbox" checked={f.show_org_logo} onChange={set('show_org_logo')} className="mt-1 w-4 h-4" />
-          <span>Mostrar el logo de {org.name} en el login, el panel y el portal (si lo ocultas, se ve solo el nombre; el logo queda guardado)</span>
+          <span>Mostrar el logo de {org.name} en el login, el panel y el portal (si lo ocultas, queda guardado)</span>
         </label>
+        <label className="flex items-start gap-2 text-sm text-stone-800 min-h-[32px]">
+          <input type="checkbox" checked={f.show_org_name} onChange={set('show_org_name')} className="mt-1 w-4 h-4" />
+          <span>Mostrar el nombre al lado del logo (ocúltalo si el logo ya trae el nombre escrito; en su lugar dice &quot;Patrocinios&quot;)</span>
+        </label>
+        {!f.show_org_logo && !f.show_org_name && (
+          <p className="text-xs warn-text leading-snug">Sin logo ni nombre, arriba se ve solo &quot;Patrocinios&quot; y nada dice de qué organización es.</p>
+        )}
         <label className="flex items-start gap-2 text-sm text-stone-800 min-h-[32px]">
           <input type="checkbox" checked={f.show_eventplus_login} onChange={set('show_eventplus_login')} className="mt-1 w-4 h-4" />
           <span>Mostrar &quot;by EventPlus&quot; en el login</span>
@@ -233,7 +240,7 @@ function OrgsList({ orgs, loading, onChanged }) {
                     className="w-8 h-8 rounded-md hover:bg-stone-100 inline-flex items-center justify-center flex-shrink-0"><Pencil size={14} className="text-stone-600" /></button>
                 </div>
                 {impError?.id === o.id && (
-                  <div className="text-xs text-red-700 flex items-center gap-1.5 mt-1.5"><AlertCircle size={12} /> {impError.text}</div>
+                  <div className="text-xs danger-text flex items-center gap-1.5 mt-1.5"><AlertCircle size={12} /> {impError.text}</div>
                 )}
               </div>
             )
@@ -378,7 +385,7 @@ function BrandRequestRow({ req, org, onReviewed }) {
       <BrandChangeList changes={req.changes} current={org} />
       {req.note && <p className="text-sm text-stone-700 bg-stone-50 rounded-md px-3 py-2">“{req.note}”</p>}
       <Textarea label="Nota para el equipo (opcional)" rows={2} value={note} onChange={(e) => setNote(e.target.value)} />
-      {error && <div className="text-xs text-red-700 flex items-center gap-1.5"><AlertCircle size={12} /> {error}</div>}
+      {error && <div className="text-xs danger-text flex items-center gap-1.5"><AlertCircle size={12} /> {error}</div>}
       <div className="flex flex-wrap gap-2">
         <Button kind="primary" size="sm" Icon={Check} busy={busy === 'aprobada'} disabled={Boolean(busy)} onClick={() => review('aprobada')}>Aprobar y aplicar</Button>
         <Button kind="danger" size="sm" Icon={X} busy={busy === 'rechazada'} disabled={Boolean(busy)} onClick={() => review('rechazada')}>Rechazar</Button>
@@ -397,26 +404,36 @@ function BrandRequestsCard({ orgs, onChanged }) {
     setRows(data || []);
   }, []);
   useEffect(() => { load(); }, [load]);
+  // Colapsada por defecto, para que no tape el resto del panel: el titulo con la cantidad de
+  // pendientes a la derecha y la flecha para abrirla. Un error de carga se ve igual.
+  const [open, setOpen] = useState(false);
   const byId = Object.fromEntries(orgs.map((o) => [o.id, o]));
+  const n = rows?.length ?? 0;
   return (
     <Card className="p-5">
-      <div className="flex items-center gap-2 mb-1">
-        <div className="font-display text-lg ink flex-1">Solicitudes de cambio de marca</div>
-        {rows?.length > 0 && <Pill tone="warn">{rows.length} {rows.length === 1 ? 'pendiente' : 'pendientes'}</Pill>}
-      </div>
-      <p className="text-sm text-stone-500 leading-snug">
-        Cuando el equipo de una organización quiere cambiar su logo, favicon, colores, fuente o tamaño de letra, te lo pide desde su Configuración.
-        Acá ves qué tiene hoy y qué quiere poner, quién lo pidió y su nota. Si apruebas, el cambio se aplica enseguida en su login, su panel y el portal de sus patrocinadores.
-        Si rechazas, no cambia nada y el equipo ve tu nota. Cada organización puede tener una sola solicitud pendiente a la vez.
-      </p>
-      <Banner banner={banner} />
-      {error && <div className="text-sm text-red-700 mt-3">{error}</div>}
-      {rows === null && <Spinner label="Cargando solicitudes" className="mt-3" />}
-      {rows?.length === 0 && !error && <div className="text-sm text-stone-500 mt-3">No hay solicitudes pendientes.</div>}
-      {rows?.map((r) => (
-        <BrandRequestRow key={r.id} req={r} org={byId[r.organization_id]}
-          onReviewed={(d) => { setBanner({ kind: 'ok', text: d === 'aprobada' ? `Aplicaste la marca nueva de ${byId[r.organization_id]?.name || 'la organización'}.` : 'Rechazaste la solicitud. El equipo ve tu nota en Configuración.' }); load(); onChanged(); }} />
-      ))}
+      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-controls="brand-requests-body"
+        className="w-full flex items-center gap-2 text-left rounded-md min-h-[44px] -my-2">
+        <span className="font-display text-lg ink flex-1">Solicitudes de cambio de marca</span>
+        {rows !== null && <Pill tone={n > 0 ? 'warn' : 'neutral'}>{n} {n === 1 ? 'pendiente' : 'pendientes'}</Pill>}
+        <ChevronDown size={18} aria-hidden="true" className={`text-stone-500 flex-shrink-0 motion-safe:transition-transform ${open ? 'rotate-180' : ''}`} />
+      </button>
+      {error && <div className="text-sm danger-text mt-3">{error}</div>}
+      {open && (
+        <div id="brand-requests-body" className="mt-3">
+          <p className="text-sm text-stone-500 leading-snug">
+            Cuando el equipo de una organización quiere cambiar su logo, favicon, colores, fuente o tamaño de letra, te lo pide desde su Configuración.
+            Acá ves qué tiene hoy y qué quiere poner, quién lo pidió y su nota. Si apruebas, el cambio se aplica enseguida en su login, su panel y el portal de sus patrocinadores.
+            Si rechazas, no cambia nada y el equipo ve tu nota. Cada organización puede tener una sola solicitud pendiente a la vez.
+          </p>
+          <Banner banner={banner} />
+          {rows === null && <Spinner label="Cargando solicitudes" className="mt-3" />}
+          {rows?.length === 0 && !error && <div className="text-sm text-stone-500 mt-3">No hay solicitudes pendientes.</div>}
+          {rows?.map((r) => (
+            <BrandRequestRow key={r.id} req={r} org={byId[r.organization_id]}
+              onReviewed={(d) => { setBanner({ kind: 'ok', text: d === 'aprobada' ? `Aplicaste la marca nueva de ${byId[r.organization_id]?.name || 'la organización'}.` : 'Rechazaste la solicitud. El equipo ve tu nota en Configuración.' }); load(); onChanged(); }} />
+          ))}
+        </div>
+      )}
     </Card>
   );
 }

@@ -45,7 +45,7 @@ export default function ApprovalsView({ setView }) {
           const d = daysSince(a.sent_at);
           return (
             <Row key={a.id} a={a} s={s}>
-              <span className={`text-xs inline-flex items-center gap-1 ${d >= 3 ? 'text-red-700 font-medium' : 'text-stone-600'}`}>
+              <span className={`text-xs inline-flex items-center gap-1 ${d >= 3 ? 'danger-text font-medium' : 'text-stone-600'}`}>
                 <Clock size={11} /> {d === 0 ? 'enviada hoy' : `${d} ${d === 1 ? 'día' : 'días'} esperando`}
               </span>
               <DownloadButton path={a.file_path} label="Ver archivo" />
@@ -67,7 +67,7 @@ export default function ApprovalsView({ setView }) {
               <Button size="sm" onClick={() => setView({ name: 'sponsor', id: s.id, tab: 'assets' })}>Subir corrección</Button>
             </Row>
             {a.review_note && (
-              <div className="mx-4 -mt-2 mb-4 px-3 py-2 rounded-lg bg-red-50 text-xs text-red-900 flex items-start gap-2">
+              <div className="mx-4 -mt-2 mb-4 px-3 py-2 rounded-lg border danger-surface text-xs text-stone-800 flex items-start gap-2">
                 <MessageSquare size={12} className="mt-0.5 flex-shrink-0" /> {a.review_note}
               </div>
             )}
