@@ -7,7 +7,7 @@ import { useTheme, setTheme } from './lib/theme.js';
 import wordmarkOnDark from './assets/eventplus/wordmark-on-dark.svg';
 import wordmarkOnLight from './assets/eventplus/wordmark-on-light.svg';
 import isotypeOnDark from './assets/eventplus/isotype-on-dark.svg';
-import { useTenant } from './lib/tenant.jsx';
+import { useTenant, inkWash, accentWash } from './lib/tenant.jsx';
 
 // Estados con el estilo de EventPlus (color + su lavado), que cambian con el modo claro u
 // oscuro: neutral, ok (verde), warn (amarillo) y danger (rojo). Ver .tone-* en index.css.
@@ -57,7 +57,7 @@ export function EventplusLogo({ onDark, className = 'h-5' }) {
 }
 
 // Logo de la organizacion (fondo blanco de verdad: los logos suelen venir pensados para
-// blanco), o su inicial sobre el color de acento si no subio logo. Sin organizacion, el
+// blanco), o su inicial sobre el acento lavado (.accent-wash) si no subio logo. Sin organizacion, el
 // isotipo de EventPlus. Si el admin oculto el logo de la organizacion, no se muestra nada y
 // queda solo su nombre.
 export function BrandMark({ size = 36 }) {
@@ -65,7 +65,7 @@ export function BrandMark({ size = 36 }) {
   if (name && !showOrgLogo) return null;
   const box = { width: size, height: size };
   if (logoUrl) return <img src={logoUrl} alt={name || 'Logo'} style={box} className="rounded-md object-contain flex-shrink-0 bg-[#fff] p-0.5" />;
-  if (name) return <div style={box} className="accent-bg rounded-md flex items-center justify-center flex-shrink-0 font-display" aria-hidden="true">{name[0].toUpperCase()}</div>;
+  if (name) return <div style={box} className="accent-wash rounded-md flex items-center justify-center flex-shrink-0 font-display" aria-hidden="true">{name[0].toUpperCase()}</div>;
   // #080808 fijo a proposito: es el fondo de marca de EventPlus para el isotipo claro, igual
   // en modo claro y oscuro (como el blanco de verdad detras de un logo).
   return (
@@ -200,9 +200,15 @@ export const Select = ({ label, options, className = '', ...rest }) => (
 // en hexadecimal para escribirlo o pegarlo, y una muestra de como se lee el texto encima. Si
 // el color es claro, avisa que la app ajusta los textos a oscuro (brandVars en tenant.jsx).
 // name va en las etiquetas para lectores de pantalla; el texto visible lo pone quien lo usa.
+// Con opacity, la muestra va lavada como en la app (en el modo actual): tone 'ink' es el
+// color principal (texto blanco u oscuro) y 'accent' el acento (texto en su tono).
 const hex6 = (c) => (/^#[0-9a-f]{3}$/i.test(c) ? `#${c.slice(1).split('').map((x) => x + x).join('')}` : c);
-export function ColorField({ name, value, onChange }) {
+export function ColorField({ name, value, onChange, opacity, tone = 'ink' }) {
+  const mode = useTheme();
   const valid = isHex(value);
+  const sample = !valid ? null
+    : opacity == null ? { bg: value, fg: onColor(value) }
+      : (tone === 'accent' ? accentWash : inkWash)(value, opacity, mode);
   return (
     <div>
       <div className="flex items-center gap-2">
@@ -213,7 +219,7 @@ export function ColorField({ name, value, onChange }) {
           className={`field w-28 min-h-[36px] px-2.5 py-1.5 rounded-md text-sm font-mono outline-none ${valid ? '' : '!border-red-500'}`} />
         {valid && (
           <span title="Así se lee un texto encima de este color" className="px-2 min-h-[28px] inline-flex items-center rounded text-xs font-semibold border cream-border flex-shrink-0"
-            style={{ background: value, color: onColor(value) }}>Texto</span>
+            style={{ background: sample.bg, color: sample.fg }}>Texto</span>
         )}
       </div>
       {!valid && <p className="mt-1 text-xs text-red-700">Escribe un color como #33CA75.</p>}

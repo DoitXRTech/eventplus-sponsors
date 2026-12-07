@@ -26,16 +26,31 @@
   /* Paquete Partner y etapa Post-evento: casi negros, en oscuro se invierten. */
   --tier-dark: #0F1419; --tier-dark-fg: #FFFFFF;
   /* Marca por organizacion: src/lib/tenant.jsx (brandVars) las pisa en runtime. Estos son
-     los de EventPlus, sin organizacion (DEFAULT_COLORS). Las que terminan en -l / -d son la
-     version para leer sobre fondo claro / oscuro; el modo elige abajo. */
-  --tenant-ink: #080808; --tenant-on-ink: #FFFFFF; --tenant-on-ink-muted: #9A9A9A;
-  --tenant-on-ink-line: rgba(255,255,255,.10); --tenant-on-ink-overlay: #2E2E2E;
+     los de EventPlus, sin organizacion (DEFAULT_COLORS, al 20 %). Las que terminan en -l / -d
+     son la version para el modo claro / oscuro (los colores van mezclados con la tarjeta de
+     cada modo a la opacidad de la organizacion); el modo elige abajo. */
+  --tenant-ink: #080808;
   --tenant-accent: #33CA75; --tenant-on-accent: #080808;
-  --tenant-accent-on-ink: #33CA75;
   --tenant-ink-text-l: #080808; --tenant-ink-text-d: #F4F6F5;
   --tenant-accent-text-l: #1C7A45; --tenant-accent-text-d: #33CA75;
+  --tenant-ink-bg-l: #CECECE; --tenant-ink-bg-d: #161719;
+  --tenant-on-ink-l: #080808; --tenant-on-ink-d: #FFFFFF;
+  --tenant-on-ink-muted-l: #575757; --tenant-on-ink-muted-d: #A2A2A3;
+  --tenant-on-ink-line-l: rgba(8,8,8,.10); --tenant-on-ink-line-d: rgba(255,255,255,.10);
+  --tenant-on-ink-overlay-l: #B2B2B2; --tenant-on-ink-overlay-d: #373739;
+  --tenant-accent-on-ink-l: #1B5F39; --tenant-accent-on-ink-d: #33CA75;
+  --tenant-accent-wash-l: #D6F4E3; --tenant-accent-wash-d: #254436;
+  --tenant-on-accent-wash-l: #207344; --tenant-on-accent-wash-d: #33CA75;
   --tenant-ink-text: var(--tenant-ink-text-l);
   --tenant-accent-text: var(--tenant-accent-text-l);
+  --tenant-ink-bg: var(--tenant-ink-bg-l);
+  --tenant-on-ink: var(--tenant-on-ink-l);
+  --tenant-on-ink-muted: var(--tenant-on-ink-muted-l);
+  --tenant-on-ink-line: var(--tenant-on-ink-line-l);
+  --tenant-on-ink-overlay: var(--tenant-on-ink-overlay-l);
+  --tenant-accent-on-ink: var(--tenant-accent-on-ink-l);
+  --tenant-accent-wash: var(--tenant-accent-wash-l);
+  --tenant-on-accent-wash: var(--tenant-on-accent-wash-l);
   /* Verde de EventPlus: botones principales, item activo y estados seleccionados. Es fijo,
      no depende de la marca de la organizacion (un acento oscuro o gris los dejaba invisibles). */
   --ep-green: #33CA75;
@@ -70,6 +85,14 @@ html.dark {
   --tier-dark: #E2E4E6; --tier-dark-fg: #080808;
   --tenant-ink-text: var(--tenant-ink-text-d);
   --tenant-accent-text: var(--tenant-accent-text-d);
+  --tenant-ink-bg: var(--tenant-ink-bg-d);
+  --tenant-on-ink: var(--tenant-on-ink-d);
+  --tenant-on-ink-muted: var(--tenant-on-ink-muted-d);
+  --tenant-on-ink-line: var(--tenant-on-ink-line-d);
+  --tenant-on-ink-overlay: var(--tenant-on-ink-overlay-d);
+  --tenant-accent-on-ink: var(--tenant-accent-on-ink-d);
+  --tenant-accent-wash: var(--tenant-accent-wash-d);
+  --tenant-on-accent-wash: var(--tenant-on-accent-wash-d);
   --ep-green-text: #33CA75;
   --ep-danger-text: #FF3A3D;
   --switch-track: #333333; --switch-line: #444444;
@@ -85,10 +108,14 @@ body, html, #root { font-family: var(--font-body); background: var(--page); colo
 .font-mono { font-family: inherit; font-variant-numeric: tabular-nums; }
 code.font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 
-/* El color de marca va tal cual como FONDO (.ink-bg / .accent-bg), y esas clases ponen
-   tambien el texto que va encima (blanco u oscuro, por contraste). Como TEXTO (.ink /
+/* Los colores de marca como FONDO van "lavados", como EventPlus: mezclados con la tarjeta a
+   la opacidad que elige la organizacion (20 % por defecto, 100 % es lleno). .ink-bg es el
+   principal (tarjeta destacada, avisos, tus mensajes) con texto blanco u oscuro;
+   .accent-wash es el acento (globitos con numeros, inicial) con texto en el tono del acento.
+   .accent-bg es el acento lleno, solo para barras de progreso y puntitos. Como TEXTO (.ink /
    .accent-text) se usa la version que se lee sobre el fondo del modo actual. */
 .accent-bg { background: var(--tenant-accent); color: var(--tenant-on-accent); }
+.accent-wash { background: var(--tenant-accent-wash); color: var(--tenant-on-accent-wash); }
 .accent-text { color: var(--tenant-accent-text); }
 /* Como EventPlus: verde al 20% con borde y texto verdes, nunca un relleno solido. */
 .ep-wash { background: var(--ep-green-wash); color: var(--ep-green-text); border: 1px solid var(--ep-green); }
@@ -100,7 +127,7 @@ code.font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 /* Algo que todavia no se aplico (una sugerencia en borrador): borde verde punteado. */
 .ep-draft { background: var(--ep-green-tint); border: 1px dashed var(--ep-green); }
 .ink { color: var(--tenant-ink-text); }
-.ink-bg { background: var(--tenant-ink); color: var(--tenant-on-ink); }
+.ink-bg { background: var(--tenant-ink-bg); color: var(--tenant-on-ink); }
 /* Dentro de un .ink-bg: texto secundario, separadores y un fondo un poco mas marcado. */
 .on-ink-muted { color: var(--tenant-on-ink-muted); }
 .on-ink-line { border-color: var(--tenant-on-ink-line); }

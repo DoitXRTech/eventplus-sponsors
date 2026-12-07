@@ -48,7 +48,7 @@ export function humanError(err) {
   if (m.includes('VERSION_VIEJA')) return 'Solo se puede revisar la última versión de la propuesta.';
   if (m.includes('YA_HAY_SUGERENCIA')) return 'Ya hay una solicitud de cambio de marca esperando revisión. Retírala para mandar otra.';
   if (m.includes('SUGERENCIA_VACIA')) return 'Cambia al menos una cosa de la marca para mandar la solicitud.';
-  if (m.includes('SUGERENCIA_INVALIDA')) return 'Algún valor de la solicitud no es válido. Revisa los colores, la fuente y el tamaño.';
+  if (m.includes('SUGERENCIA_INVALIDA')) return 'Algún valor de la solicitud no es válido. Revisa los colores, la opacidad, la fuente y el tamaño.';
   if (m.includes('DECISION_INVALIDA')) return 'Elige aprobar o rechazar.';
   if (err?.code === '23505' && m.includes('attendees')) return 'Esa persona ya está inscrita (mismo email).';
   if (err?.code === '23505') return 'Ya existe un registro igual.';
@@ -74,6 +74,7 @@ export function humanEdgeError(code) {
     fuente_invalida: 'Esa fuente no está en la lista.',
     tamano_invalido: 'El tamaño de letra tiene que estar entre 14 y 18 px.',
     color_invalido: 'Los colores tienen que ser hexadecimales (por ejemplo #33CA75).',
+    opacidad_invalida: 'La opacidad de los colores tiene que estar entre 10 % y 100 %.',
     faltan_datos: 'Faltan datos para completar esto.',
     no_autorizado: 'No tienes permiso para esta acción.',
   };

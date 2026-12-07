@@ -19,10 +19,25 @@ const rgb = (hex) => {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 };
 const hex = (c) => `#${c.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`;
+const linear = (v) => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; };
 const luminance = (color) => {
-  const [r, g, b] = rgb(color).map((v) => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; });
+  const [r, g, b] = rgb(color).map(linear);
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 };
+
+// Color en CIELAB (D65), para medir cuanto se distinguen dos colores a la vista: el contraste
+// de WCAG solo mira la luminancia, y un rojo o un azul sobre la tarjeta oscura se ven por su
+// tono aunque tengan casi la misma luminancia.
+const lab = (color) => {
+  const [r, g, b] = rgb(color).map(linear);
+  const x = (0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047;
+  const y = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  const z = (0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883;
+  const f = (t) => (t > 216 / 24389 ? Math.cbrt(t) : (24389 / 27 * t + 16) / 116);
+  return [116 * f(y) - 16, 500 * (f(x) - f(y)), 200 * (f(y) - f(z))];
+};
+// Diferencia de color (CIE76): ~2 apenas se nota, 6 o mas se ve sin buscarla.
+export const deltaE = (a, b) => { const [p, q] = [lab(a), lab(b)]; return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); };
 
 export const contrast = (a, b) => {
   const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
@@ -60,6 +75,42 @@ export function readableOn(color, bg, min = 4.5) {
 // El color al 20% sobre un fondo: el "lavado" de los botones y estados de EventPlus.
 export const wash = (color, alpha = 0.2) => { const [r, g, b] = rgb(color); return `rgba(${r}, ${g}, ${b}, ${alpha})`; };
 export const washOver = (bg, color, alpha = 0.2) => mix(bg, color, alpha);
+
+// Diferencia minima (deltaE) entre un lavado y la tarjeta en la que va. Con un color casi igual
+// a la tarjeta (negro en modo oscuro, gris o celeste muy claro en modo claro) el globito, la
+// inicial o la tarjeta destacada desaparecian: el negro al 20 % sobre la tarjeta oscura da 2.6.
+const MIN_SEPARATION = 6;
+function separated(base, color, alpha) {
+  // Primero se sube la opacidad lo justo para que se vea (conserva el tono de la marca)...
+  for (let a = alpha; a < 1; a += 0.05) {
+    const b = mix(base, color, a);
+    if (deltaE(b, base) >= MIN_SEPARATION) return b;
+  }
+  if (deltaE(color, base) >= MIN_SEPARATION) return mix(base, color, 1);
+  // ...y si ni el color lleno alcanza (blanco sobre blanco), el fondo se corre hacia el otro
+  // extremo: queda gris, como una pastilla neutra.
+  const away = isLight(base) ? DARK : LIGHT;
+  for (let i = 1; i <= 20; i++) {
+    const b = mix(base, away, i / 40);
+    if (deltaE(b, base) >= MIN_SEPARATION) return b;
+  }
+  return mix(base, away, 0.5);
+}
+
+// Un color de marca "lavado" como fondo, opaco: el color sobre base (la tarjeta del modo) a esa
+// opacidad (0 a 1), reforzada si hace falta para que se distinga de la tarjeta. En tonos medios
+// ni el texto blanco ni el oscuro llegan a 4.5:1 (por ejemplo, un verde al 60 % en modo oscuro
+// da 4.49); ahi el fondo se corre apenas hacia el lado contrario del texto hasta que llegue.
+export function washBg(base, color, alpha) {
+  const bg = separated(base, color, alpha);
+  const fg = onColor(bg);
+  const away = fg === LIGHT ? DARK : LIGHT;
+  for (let i = 0; i <= 10; i++) {
+    const b = mix(bg, away, i / 40);
+    if (contrast(fg, b) >= 4.5) return b;
+  }
+  return mix(bg, away, 0.25);
+}
 
 // Fondo apenas distinto del color de marca (item activo o con hover en la sidebar) que no
 // le baje el contraste al texto de encima: se corre hacia el color del texto, y si eso lo

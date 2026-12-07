@@ -156,6 +156,14 @@ if (created?.organization) {
   const { data: stillHidden } = await invoke(admin, { action: 'update_org', id: created.organization.id, name: editedName, color_accent: '#222222' });
   check('update_org sin show_org_logo no lo vuelve a mostrar', stillHidden?.organization?.show_org_logo === false);
   await invoke(admin, { action: 'update_org', id: created.organization.id, name: editedName, show_org_logo: true });
+  // 0020: opacidad de los colores, 20 por defecto (la de EventPlus), de 10 a 100.
+  check('una organizacion nueva arranca con la opacidad de EventPlus (20)', created.organization.color_opacity === 20, `${created.organization.color_opacity}`);
+  const { data: op, error: opErr } = await invoke(admin, { action: 'update_org', id: created.organization.id, name: editedName, color_opacity: 40 });
+  check('update_org guarda la opacidad de los colores', !opErr && op?.organization?.color_opacity === 40, opErr?.message || op?.error);
+  const badOpacity = await errorCode(await invoke(admin, { action: 'update_org', id: created.organization.id, name: editedName, color_opacity: 5 }));
+  check('update_org rechaza una opacidad fuera de 10 a 100', badOpacity === 'opacidad_invalida', badOpacity);
+  const { data: keepOp } = await invoke(admin, { action: 'update_org', id: created.organization.id, name: editedName, color_accent: '#222222' });
+  check('update_org sin opacidad no la cambia', keepOp?.organization?.color_opacity === 40, `${keepOp?.organization?.color_opacity}`);
   check('guardar sin cambiar el nombre no cambia el link', keep?.organization?.slug === `${slug}-editado`, keep?.organization?.slug);
   const clash = await errorCode(await invoke(admin, { action: 'update_org', id: created.organization.id, name: 'StartCo' }));
   check('update_org no deja usar el nombre (link) de otra organizacion', clash === 'ya_existe_una_organizacion_con_ese_nombre', clash);

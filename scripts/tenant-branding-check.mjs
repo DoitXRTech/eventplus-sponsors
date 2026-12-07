@@ -62,6 +62,8 @@ let org;
   check('la vista publica trae fuente, tamaño y logo de EventPlus',
     data && 'font_family' in data && 'font_size' in data && typeof data.show_eventplus_login === 'boolean' && typeof data.show_eventplus_portal === 'boolean');
   check('la vista publica dice si se muestra el logo de la organizacion (0019)', data && typeof data.show_org_logo === 'boolean');
+  check('la vista publica trae la opacidad de los colores, entre 10 y 100 (0020)',
+    data && Number.isInteger(data.color_opacity) && data.color_opacity >= 10 && data.color_opacity <= 100, `${data?.color_opacity}`);
   const { data: full } = await anonClient.from('organizations').select('id');
   check('anonimo no lee la tabla completa de organizations (solo la vista)', (full || []).length === 0, `${full?.length}`);
   const { data: reqs } = await anonClient.from('brand_requests').select('id');
@@ -109,6 +111,11 @@ const suggestPath = `${ORG_ID}/sugerencias/${tag}.svg`;
   // 0018: la ruta tiene que ser <org>/sugerencias/<archivo>, sin "." ni "..".
   const dotPath = await team.rpc('request_brand_change', { p_changes: { logo_path: `${ORG_ID}/sugerencias/../../${FOREIGN_ID}/logo/x.svg` }, p_note: tag });
   check('una ruta con ".." se rechaza', /SUGERENCIA_INVALIDA/.test(dotPath.error?.message || ''), dotPath.error?.message);
+  // 0020: la opacidad es un numero entero entre 10 y 100.
+  const lowOpacity = await team.rpc('request_brand_change', { p_changes: { color_opacity: 5 }, p_note: tag });
+  check('una opacidad menor a 10 se rechaza', /SUGERENCIA_INVALIDA/.test(lowOpacity.error?.message || ''), lowOpacity.error?.message);
+  const textOpacity = await team.rpc('request_brand_change', { p_changes: { color_opacity: '20' }, p_note: tag });
+  check('una opacidad como texto se rechaza', /SUGERENCIA_INVALIDA/.test(textOpacity.error?.message || ''), textOpacity.error?.message);
   const badKey = await team.rpc('request_brand_change', { p_changes: { name: 'hackeado' }, p_note: tag });
   check('un campo que no es de marca se rechaza', /SUGERENCIA_INVALIDA/.test(badKey.error?.message || ''), badKey.error?.message);
   const empty = await team.rpc('request_brand_change', { p_changes: {}, p_note: tag });
@@ -117,13 +124,15 @@ const suggestPath = `${ORG_ID}/sugerencias/${tag}.svg`;
 
 // Sugerir y retirar. Si la organizacion ya tiene una pendiente real, no se toca.
 const sameColor = org?.color_accent || '#33CA75';
+// La misma opacidad que ya tiene: aprobarla no le cambia la marca.
+const sameOpacity = Number.isInteger(org?.color_opacity) ? org.color_opacity : 20;
 let created = null;
 {
   const { data: pendingReal } = await team.from('brand_requests').select('id, note').eq('status', 'pendiente');
   if ((pendingReal || []).length) {
     console.log('SALTEADO sugerir/retirar: la organizacion ya tiene una sugerencia pendiente real');
   } else {
-    const req = await team.rpc('request_brand_change', { p_changes: { color_accent: sameColor, logo_path: suggestPath, font_size: 17 }, p_note: tag });
+    const req = await team.rpc('request_brand_change', { p_changes: { color_accent: sameColor, logo_path: suggestPath, font_size: 17, color_opacity: 40 }, p_note: tag });
     created = req.data;
     check('el equipo manda una sugerencia de marca', !req.error && created?.status === 'pendiente', req.error?.message);
     check('la sugerencia queda en su organizacion (derivada en la base)', created?.organization_id === ORG_ID);
@@ -188,15 +197,15 @@ if (!adminEmail || !adminPassword) {
   if ((pendingReal || []).length) {
     console.log('SALTEADO aprobar/rechazar: la organizacion tiene una sugerencia pendiente real');
   } else {
-    const r1 = await team.rpc('request_brand_change', { p_changes: { color_accent: sameColor }, p_note: tag });
+    const r1 = await team.rpc('request_brand_change', { p_changes: { color_accent: sameColor, color_opacity: sameOpacity }, p_note: tag });
     const { data: adminSees } = await admin.from('brand_requests').select('id').eq('id', r1.data?.id);
     check('el admin de plataforma ve la sugerencia', (adminSees || []).length === 1);
     const ok = await admin.rpc('review_brand_change', { p_request: r1.data?.id, p_decision: 'aprobada', p_note: tag });
     check('el admin aprueba la sugerencia', !ok.error && ok.data?.status === 'aprobada', ok.error?.message);
     const again = await admin.rpc('review_brand_change', { p_request: r1.data?.id, p_decision: 'rechazada' });
     check('una sugerencia ya revisada no se vuelve a revisar', /NO_ESTA_PENDIENTE/.test(again.error?.message || ''), again.error?.message);
-    const { data: after } = await client().from('organizations_public').select('color_accent').eq('slug', ORG_SLUG).maybeSingle();
-    check('al aprobar, el cambio se aplica a la organizacion', after?.color_accent?.toLowerCase() === sameColor.toLowerCase(), after?.color_accent);
+    const { data: after } = await client().from('organizations_public').select('color_accent, color_opacity').eq('slug', ORG_SLUG).maybeSingle();
+    check('al aprobar, el cambio se aplica a la organizacion', after?.color_accent?.toLowerCase() === sameColor.toLowerCase() && after?.color_opacity === sameOpacity, `${after?.color_accent} ${after?.color_opacity}`);
 
     const r2 = await team.rpc('request_brand_change', { p_changes: { font_family: 'lora' }, p_note: tag });
     const no = await admin.rpc('review_brand_change', { p_request: r2.data?.id, p_decision: 'rechazada', p_note: `${tag} no por ahora` });

@@ -2,11 +2,12 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { LogOut, AlertCircle, CheckCircle2, Pencil, LogIn, Check, X } from 'lucide-react';
 import { supabase, SUPABASE_URL, ORG_LOGOS_BUCKET } from '../lib/supabase.js';
 import { humanEdgeError, humanError, invokeEdge, leaveOrg, fmtDate } from '../lib/store.jsx';
-import { DEFAULT_COLORS, orgSlug, orgLink } from '../lib/tenant.jsx';
+import { DEFAULT_COLORS, DEFAULT_OPACITY, orgSlug, orgLink, accentWash } from '../lib/tenant.jsx';
+import { useTheme } from '../lib/theme.js';
 import { Card, Button, Input, FileButton, IconButton, useBusy, CredentialsModal, ColorField, EventplusLogo, ThemeToggle, Pill, Textarea, CopyRow, Spinner } from '../ui.jsx';
 import { DEFAULT_FONT, DEFAULT_FONT_SIZE } from '../lib/fonts.js';
-import { BrandChangeList, FontSelect, FontSizeSelect, FontSample } from './brand.jsx';
-import { isHex, onColor } from '../lib/color.js';
+import { BrandChangeList, FontSelect, FontSizeSelect, FontSample, OpacitySelect, OPACITY_HELP } from './brand.jsx';
+import { isHex } from '../lib/color.js';
 import ChangePasswordCard from './ChangePassword.jsx';
 
 // Panel del admin de plataforma: no pertenece a ninguna organizacion (no tiene fila en
@@ -25,11 +26,15 @@ function Banner({ banner }) {
   );
 }
 
-function OrgLogo({ org }) {
+// Sin logo, la inicial sobre el acento de esa organizacion lavado a su opacidad, como se ve
+// en su panel (accentWash: no son las variables de la marca actual, que es la de EventPlus).
+function OrgLogo({ org, opacity }) {
+  const mode = useTheme();
   const accent = isHex(org.color_accent) ? org.color_accent : DEFAULT_COLORS.colorAccent;
   if (org.logo_path) return <img src={`${SUPABASE_URL}/storage/v1/object/public/${ORG_LOGOS_BUCKET}/${org.logo_path}`} alt={org.name} className="w-10 h-10 rounded-lg object-contain border cream-border bg-[#fff] flex-shrink-0" />;
+  const wash = accentWash(accent, opacity ?? org.color_opacity ?? DEFAULT_OPACITY, mode);
   return (
-    <div className="w-10 h-10 rounded-lg flex items-center justify-center font-display flex-shrink-0" style={{ background: accent, color: onColor(accent) }}>
+    <div className="w-10 h-10 rounded-lg flex items-center justify-center font-display flex-shrink-0" style={{ background: wash.bg, color: wash.fg }}>
       {org.name[0]}
     </div>
   );
@@ -69,6 +74,7 @@ function OrgEditForm({ org, orgs, onCancel, onSaved }) {
   const [f, setF] = useState({
     name: org.name, color_primary: org.color_primary || DEFAULT_COLORS.colorPrimary, color_accent: org.color_accent || DEFAULT_COLORS.colorAccent,
     font_family: org.font_family || DEFAULT_FONT, font_size: org.font_size || DEFAULT_FONT_SIZE,
+    color_opacity: org.color_opacity ?? DEFAULT_OPACITY,
     show_eventplus_login: org.show_eventplus_login !== false, show_eventplus_portal: org.show_eventplus_portal !== false,
     show_org_logo: org.show_org_logo !== false,
   });
@@ -78,7 +84,7 @@ function OrgEditForm({ org, orgs, onCancel, onSaved }) {
   const [logoBusy, wrapLogo] = useBusy();
   const [faviconBusy, wrapFavicon] = useBusy();
   const [error, setError] = useState('');
-  const set = (k) => (e) => setF({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : k === 'font_size' ? Number(e.target.value) : e.target.value });
+  const set = (k) => (e) => setF({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : k === 'font_size' || k === 'color_opacity' ? Number(e.target.value) : e.target.value });
 
   // Mismo criterio que admin-console: el link solo cambia si cambia el nombre.
   const name = f.name.trim();
@@ -117,7 +123,7 @@ function OrgEditForm({ org, orgs, onCancel, onSaved }) {
   return (
     <div className="py-3 space-y-3 border-b cream-border">
       <div className="flex items-center gap-2.5">
-        <OrgLogo org={{ ...org, logo_path: logoPath }} />
+        <OrgLogo org={{ ...org, logo_path: logoPath, color_accent: f.color_accent }} opacity={f.color_opacity} />
         <div className="text-sm ink">Editando <b>{org.name}</b></div>
       </div>
       {error && <div className="text-xs text-red-700 flex items-center gap-1.5"><AlertCircle size={12} /> {error}</div>}
@@ -139,12 +145,16 @@ function OrgEditForm({ org, orgs, onCancel, onSaved }) {
         <OrgLink slug={slug} previous={org.slug} note={clash ? NAME_CLASH : null} />
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-        {[['color_primary', 'Color principal'], ['color_accent', 'Color de acento']].map(([k, label]) => (
+        {[['color_primary', 'Color principal', 'ink'], ['color_accent', 'Color de acento', 'accent']].map(([k, label, tone]) => (
           <div key={k}>
             <span className="block text-xs font-medium text-stone-600 mb-1">{label}</span>
-            <ColorField name={label} value={f[k]} onChange={(v) => setF((x) => ({ ...x, [k]: v }))} />
+            <ColorField name={label} value={f[k]} onChange={(v) => setF((x) => ({ ...x, [k]: v }))} opacity={f.color_opacity} tone={tone} />
           </div>
         ))}
+      </div>
+      <div className="max-w-xl">
+        <OpacitySelect value={f.color_opacity} onChange={set('color_opacity')} />
+        <p className="mt-1 text-xs text-stone-500 leading-snug">{OPACITY_HELP}</p>
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
         <FontSelect value={f.font_family} onChange={set('font_family')} />

@@ -215,7 +215,7 @@ function Sidebar({ view, setView, open, onClose }) {
                   ${view.name === key || (key === 'sponsors' && view.name === 'sponsor') ? 'side-active font-medium' : 'side-item'}`}>
                 <Icon size={15} strokeWidth={1.9} />
                 <span className="flex-1 text-left">{label}</span>
-                {badge && <span className="text-xs accent-bg px-1.5 rounded font-semibold min-w-[20px] text-center">{badge}</span>}
+                {badge && <span className="text-xs accent-wash px-1.5 rounded font-semibold min-w-[20px] text-center">{badge}</span>}
               </button>
             ))}
             <div className="h-px my-3 mx-1 cream-border border-t" />
@@ -227,7 +227,7 @@ function Sidebar({ view, setView, open, onClose }) {
           {showEventplusPortal && <div className="px-4 pb-3"><OrgBlock size={32} /></div>}
           <div className="border-t cream-border p-2.5">
             <div className="flex items-center gap-2.5 px-1.5 py-1">
-              <div className="w-8 h-8 rounded-full accent-bg flex items-center justify-center text-xs font-semibold flex-shrink-0">
+              <div className="w-8 h-8 rounded-full accent-wash flex items-center justify-center text-xs font-semibold flex-shrink-0">
                 {me.full_name.split(/\s+/).map((p) => p[0]).slice(0, 2).join('').toUpperCase()}
               </div>
               <div className="flex-1 min-w-0">
