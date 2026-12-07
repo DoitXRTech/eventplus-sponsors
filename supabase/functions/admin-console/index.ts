@@ -29,7 +29,7 @@ const FONTS = ["inter", "roboto", "open-sans", "montserrat", "poppins", "lato", 
 // La misma regla esta en orgSlug() de src/lib/tenant.jsx, que la usa para mostrar el link
 // antes de guardar; la que decide es esta.
 function orgSlug(name: string) {
-  return name.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
+  return name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
     .replace(/[^a-z0-9]+/g, "-").slice(0, 60).replace(/^-+|-+$/g, "");
 }
 
