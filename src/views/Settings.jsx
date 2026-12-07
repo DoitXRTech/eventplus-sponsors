@@ -5,7 +5,7 @@ import { supabase, ORG_LOGOS_BUCKET } from '../lib/supabase.js';
 import { orgAssetUrl } from '../lib/tenant.jsx';
 import { isHex } from '../lib/color.js';
 import { Card, Input, Button, Avatar, Pill, FileButton, useBusy, CredentialsModal, ColorField, Textarea } from '../ui.jsx';
-import { BRAND_FIELDS, BrandValue, BrandChangeList, brandValue, FontSelect, FontSizeSelect, FontSample, REQUEST_STATUS } from './brand.jsx';
+import { BRAND_FIELDS, BrandValue, BrandChangeList, brandValue, FontSelect, FontSizeSelect, FontSample, OpacitySelect, OPACITY_HELP, REQUEST_STATUS } from './brand.jsx';
 import ChangePasswordCard from './ChangePassword.jsx';
 
 function TeamCard() {
@@ -42,7 +42,7 @@ function TeamCard() {
         ))}
       </div>
       {msg && (
-        <div className={`text-xs flex items-start gap-1.5 whitespace-pre-line ${msg.kind === 'error' ? 'text-red-700' : 'text-emerald-700'}`}>
+        <div className={`text-xs flex items-start gap-1.5 whitespace-pre-line ${msg.kind === 'error' ? 'danger-text' : 'ok-text'}`}>
           {msg.kind === 'error' ? <AlertCircle size={13} className="mt-0.5 flex-shrink-0" /> : <CheckCircle2 size={13} className="mt-0.5 flex-shrink-0" />} {msg.text}
         </div>
       )}
@@ -76,7 +76,8 @@ function SuggestForm({ org, onDone, onCancel }) {
   const [uploaded, setUploaded] = useState([]);
   const [busy, wrap] = useBusy();
   const [upBusy, wrapUp] = useBusy();
-  const set = (k) => (e) => setF((x) => ({ ...x, [k]: k === 'font_size' ? Number(e.target.value) : e.target.value }));
+  // Tamaño y opacidad van como numero: request_brand_change rechaza "17" como texto.
+  const set = (k) => (e) => setF((x) => ({ ...x, [k]: k === 'font_size' || k === 'color_opacity' ? Number(e.target.value) : e.target.value }));
   const setVal = (k) => (v) => setF((x) => ({ ...x, [k]: v }));
 
   const discardUploads = async (paths) => {
@@ -139,8 +140,14 @@ function SuggestForm({ org, onDone, onCancel }) {
             <FileButton accept="image/*" size="sm" busy={upBusy} onFile={upload('favicon_path', 'favicon')}>{f.favicon_path ? 'Subir otro' : 'Subir favicon'}</FileButton>
           </div>
         ))}
-        {field('color_primary', 'Color principal', <ColorField name="Color principal" value={f.color_primary} onChange={setVal('color_primary')} />)}
-        {field('color_accent', 'Color de acento', <ColorField name="Color de acento" value={f.color_accent} onChange={setVal('color_accent')} />)}
+        {field('color_primary', 'Color principal', <ColorField name="Color principal" value={f.color_primary} onChange={setVal('color_primary')} opacity={f.color_opacity} tone="ink" />)}
+        {field('color_accent', 'Color de acento', <ColorField name="Color de acento" value={f.color_accent} onChange={setVal('color_accent')} opacity={f.color_opacity} tone="accent" />)}
+        {field('color_opacity', 'Opacidad de los colores', (
+          <>
+            <OpacitySelect label={null} aria-label="Opacidad de los colores" value={f.color_opacity} onChange={set('color_opacity')} />
+            <p className="mt-1 text-xs text-stone-500 leading-snug">{OPACITY_HELP}</p>
+          </>
+        ))}
         {field('font_family', 'Fuente', <FontSelect label={null} aria-label="Fuente" value={f.font_family} onChange={set('font_family')} />)}
         {field('font_size', 'Tamaño de letra', <FontSizeSelect label={null} aria-label="Tamaño de letra" value={f.font_size} onChange={set('font_size')} />)}
       </div>
@@ -228,7 +235,8 @@ function BrandCard() {
         ))}
       </div>
       {org.logo_path && <a href={orgAssetUrl(org.logo_path)} target="_blank" rel="noreferrer" className="text-xs accent-text underline">Ver el logo en tamaño completo</a>}
-      {org.show_org_logo === false && <p className="text-xs text-stone-500">EventPlus ocultó el logo: en el login, el panel y el portal se ve solo el nombre de {org.name}.</p>}
+      {org.show_org_logo === false && <p className="text-xs text-stone-500">EventPlus ocultó el logo: en el login, el panel y el portal no se ve el logo de {org.name}.</p>}
+      {org.show_org_name === false && <p className="text-xs text-stone-500">EventPlus ocultó el nombre al lado del logo: en el login, el panel y el portal dice &quot;Patrocinios&quot; en lugar de {org.name}.</p>}
 
       {pending && (
         <div className="rounded-2xl border cream-border bg-stone-50 p-4 space-y-2">

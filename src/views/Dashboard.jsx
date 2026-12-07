@@ -2,17 +2,17 @@ import React from 'react';
 import {
   ClipboardCheck, FileSignature, Calendar, Ticket, ArrowRight, MessageSquare, Upload, CheckCircle2, Layers, Image as ImageIcon, Trophy,
 } from 'lucide-react';
-import { STAGES, TIERS, TIER_COLORS, fmtCOP } from '../lib/catalog.js';
+import { STAGES, TIERS, tierCat, fmtCOP } from '../lib/catalog.js';
 import { useStore, daysUntil, fmtDate, ago, daysSince } from '../lib/store.jsx';
 import { Card, Pill, SponsorLogo } from '../ui.jsx';
 
 export const ACTIVITY_ICON = {
-  comment: { Icon: MessageSquare, color: '#FF5A1F' },
-  asset: { Icon: ImageIcon, color: '#8B5A3C' },
-  startup: { Icon: Trophy, color: '#2D5A87' },
-  contract: { Icon: FileSignature, color: '#1B4332' },
-  stage: { Icon: Layers, color: '#7A6E5D' },
-  logo: { Icon: Upload, color: '#8B5A3C' },
+  comment: { Icon: MessageSquare, cat: 'cat-blue' },
+  asset: { Icon: ImageIcon, cat: 'cat-purple' },
+  startup: { Icon: Trophy, cat: 'cat-pink' },
+  contract: { Icon: FileSignature, cat: 'cat-green' },
+  stage: { Icon: Layers, cat: 'cat-cyan' },
+  logo: { Icon: Upload, cat: 'cat-yellow' },
 };
 
 export const atRiskTickets = (s) => s.ticketCap > 0 && s.inscritos / s.ticketCap < 0.6 && !['post', 'kickoff'].includes(s.stage);
@@ -41,8 +41,8 @@ export default function Dashboard({ setView }) {
           <div className="font-display text-5xl mb-2">{S.length}</div>
           <div className="text-sm on-ink-muted">{fmtCOP(totalValue)} en paquetes vendidos</div>
           <div className="mt-6 flex flex-wrap items-center gap-4 text-xs">
-            <span className="inline-flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-[#33CA75]" />Listos <b className="ml-1">{S.filter((s) => s.stage === 'ready' || s.stage === 'post').length}</b></span>
-            <span className="inline-flex items-center gap-1.5"><span className="w-2 h-2 rounded-full" style={{ background: '#FF5A1F' }} />En curso <b className="ml-1">{S.filter((s) => s.stage !== 'ready' && s.stage !== 'post').length}</b></span>
+            <span className="inline-flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bar-ok" />Listos <b className="ml-1">{S.filter((s) => s.stage === 'ready' || s.stage === 'post').length}</b></span>
+            <span className="inline-flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bar-warn" />En curso <b className="ml-1">{S.filter((s) => s.stage !== 'ready' && s.stage !== 'post').length}</b></span>
           </div>
         </Card>
         <Card className="col-span-2 sm:col-span-1 lg:col-span-3 p-6">
@@ -75,7 +75,7 @@ export default function Dashboard({ setView }) {
       </div>
 
       {atRisk.length > 0 && (
-        <Card className="p-5 sm:p-6 border-orange-200 bg-orange-50/30">
+        <Card className="p-5 sm:p-6 warn-surface">
           <div className="flex items-start gap-4">
             <Ticket size={20} className="accent-text mt-0.5 flex-shrink-0 hidden sm:block" aria-hidden="true" />
             <div className="flex-1 min-w-0">
@@ -96,8 +96,8 @@ export default function Dashboard({ setView }) {
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
-                      <div className="flex-1 h-1.5 bg-stone-100 rounded-full overflow-hidden">
-                        <div className="h-full accent-bg rounded-full" style={{ width: `${(s.inscritos / s.ticketCap) * 100}%` }} />
+                      <div className="flex-1 h-1.5 track rounded-full overflow-hidden">
+                        <div className="h-full bar-warn rounded-full" style={{ width: `${(s.inscritos / s.ticketCap) * 100}%` }} />
                       </div>
                       <div className="text-xs font-mono text-stone-700">{s.inscritos}/{s.ticketCap}</div>
                     </div>
@@ -124,16 +124,16 @@ export default function Dashboard({ setView }) {
             {funnel.map((f) => (
               <div key={f.stage.key} className="grid grid-cols-12 gap-3 items-center">
                 <div className="col-span-5 sm:col-span-3 flex items-center gap-2 min-w-0">
-                  <span className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ background: f.stage.color }} />
+                  <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 cat-dot ${f.stage.cat}`} />
                   <div className="min-w-0">
                     <div className="text-sm text-stone-800 truncate">{f.stage.label}</div>
                     <div className="text-xs text-stone-500 hidden sm:block">{f.stage.desc}</div>
                   </div>
                 </div>
-                <div className="col-span-4 sm:col-span-7 h-8 bg-stone-100 rounded-md overflow-hidden">
-                  <div className="h-full rounded-md flex items-center px-3"
-                    style={{ width: `${(f.count / maxCount) * 100}%`, minWidth: f.count > 0 ? '32px' : '0', background: f.stage.color }}>
-                    {f.count > 0 && <span className="text-xs font-semibold" style={{ color: f.stage.fg || '#fff' }}>{f.count}</span>}
+                <div className="col-span-4 sm:col-span-7 h-8 track rounded-md overflow-hidden">
+                  <div className={`h-full rounded-md flex items-center px-3 cat-bar ${f.stage.cat}`}
+                    style={{ width: `${(f.count / maxCount) * 100}%`, minWidth: f.count > 0 ? '32px' : '0' }}>
+                    {f.count > 0 && <span className="text-xs font-semibold">{f.count}</span>}
                   </div>
                 </div>
                 <div className="col-span-3 sm:col-span-2 text-right">
@@ -151,10 +151,10 @@ export default function Dashboard({ setView }) {
           <div className="space-y-4">
             {feed.length === 0 && <div className="text-sm text-stone-500">Todavía no hay actividad.</div>}
             {feed.map((a) => {
-              const k = ACTIVITY_ICON[a.kind] || { Icon: CheckCircle2, color: '#7A6E5D' };
+              const k = ACTIVITY_ICON[a.kind] || { Icon: CheckCircle2, cat: 'cat-neutral' };
               return (
                 <button key={a.id} onClick={() => setView({ name: 'sponsor', id: a.sponsor_id })} className="w-full text-left flex items-start gap-3 group">
-                  <k.Icon size={16} className="mt-0.5 flex-shrink-0" style={{ color: k.color }} aria-hidden="true" />
+                  <k.Icon size={16} className={`mt-0.5 flex-shrink-0 cat-text ${k.cat}`} aria-hidden="true" />
                   <div className="flex-1 min-w-0">
                     <div className="text-sm text-stone-800 group-hover:underline">{a.text}</div>
                     <div className="text-xs text-stone-500 mt-0.5">{ago(a.created_at)}{a.actor_name ? ` · ${a.actor_name}` : ''}{a.internal ? ' · interno' : ''}</div>
@@ -176,8 +176,7 @@ export default function Dashboard({ setView }) {
           <div className="space-y-2">
             {data.prospects.map((p) => (
               <div key={p.id} className="flex items-center gap-3 p-2 rounded-lg hover:bg-stone-50">
-                <div className="w-8 h-8 rounded-md text-xs font-semibold flex items-center justify-center flex-shrink-0"
-                  style={{ background: (TIER_COLORS[p.tier] || TIER_COLORS.Founders).bg, color: (TIER_COLORS[p.tier] || TIER_COLORS.Founders).fg }}>
+                <div className={`w-8 h-8 rounded-md text-xs font-semibold flex items-center justify-center flex-shrink-0 cat-tag ${tierCat(p.tier)}`}>
                   {p.name.split(' ').map((w) => w[0]).slice(0, 2).join('')}
                 </div>
                 <div className="flex-1 min-w-0">
@@ -196,9 +195,8 @@ export default function Dashboard({ setView }) {
           <div className="grid grid-cols-2 sm:grid-cols-4 2xl:grid-cols-7 gap-3">
             {TIERS.map((t) => {
               const arr = S.filter((s) => s.tier === t);
-              const c = TIER_COLORS[t];
               return (
-                <div key={t} className="rounded-xl p-4 border cream-border" style={{ background: c.soft }}>
+                <div key={t} className={`rounded-xl p-4 border cream-border cat-soft ${tierCat(t)}`}>
                   <div className="text-[0.8125rem] font-semibold ink">{t}</div>
                   <div className="font-display text-3xl ink mt-2">{arr.length}</div>
                   <div className="text-xs text-stone-700 mt-1 font-mono">{fmtCOP(arr.reduce((a, b) => a + Number(b.value_cop), 0))}</div>

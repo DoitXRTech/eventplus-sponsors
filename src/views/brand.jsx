@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { ArrowRight } from 'lucide-react';
-import { orgAssetUrl, DEFAULT_COLORS } from '../lib/tenant.jsx';
+import { orgAssetUrl, DEFAULT_COLORS, DEFAULT_OPACITY, OPACITIES, opacityOf } from '../lib/tenant.jsx';
 import { FONTS, FONT_SIZES, fontLabel, fontSizeLabel, fontByKey, fontStack, DEFAULT_FONT, DEFAULT_FONT_SIZE } from '../lib/fonts.js';
 import { Select } from '../ui.jsx';
 
@@ -12,6 +12,7 @@ export const BRAND_FIELDS = [
   ['favicon_path', 'Favicon'],
   ['color_primary', 'Color principal'],
   ['color_accent', 'Color de acento'],
+  ['color_opacity', 'Opacidad de los colores'],
   ['font_family', 'Fuente'],
   ['font_size', 'Tamaño de letra'],
 ];
@@ -23,8 +24,25 @@ export const brandValue = (org, key) => {
   if (key === 'color_accent') return v || DEFAULT_COLORS.colorAccent;
   if (key === 'font_family') return v || DEFAULT_FONT;
   if (key === 'font_size') return v || DEFAULT_FONT_SIZE;
+  if (key === 'color_opacity') return opacityOf(v ?? DEFAULT_OPACITY);
   return v || null;
 };
+
+// Opacidad de los colores (0020): 20 % es la de EventPlus y 100 % el color lleno.
+export const opacityLabel = (v) => {
+  const n = opacityOf(v);
+  if (n === DEFAULT_OPACITY) return `${n} % (como EventPlus)`;
+  if (n === 100) return '100 % (color lleno)';
+  return `${n} %`;
+};
+
+// La lista fija mas el valor actual, si es otro (admin-console acepta cualquiera de 10 a 100).
+export const OpacitySelect = ({ value, onChange, label = 'Opacidad de los colores', ...rest }) => {
+  const options = [...new Set([...OPACITIES, opacityOf(value)])].sort((a, b) => a - b);
+  return <Select label={label} value={String(opacityOf(value))} onChange={onChange} {...rest} options={options.map((o) => ({ value: String(o), label: opacityLabel(o) }))} />;
+};
+
+export const OPACITY_HELP = 'Los dos colores se usan como fondo con esta opacidad: la tarjeta destacada del inicio y del portal, los avisos, los mensajes propios en la conversación, los globitos con números y la inicial. 20 % es como los botones de EventPlus; 100 % es el color lleno.';
 
 // Carga la fuente solo para una muestra (no cambia la de la app). El navegador la aplica
 // solo cuando termina de bajar: no hace falta estado.
@@ -68,6 +86,7 @@ export function BrandValue({ field, value, small }) {
   if (field === 'color_primary' || field === 'color_accent') return <Swatch color={value} />;
   if (field === 'font_family') return <span className="text-sm" style={{ fontFamily: fontStack(value) }}>{fontLabel(value)}</span>;
   if (field === 'font_size') return <span className="text-sm">{fontSizeLabel(value)}</span>;
+  if (field === 'color_opacity') return <span className="text-sm">{opacityLabel(value)}</span>;
   return <span className="text-sm">{String(value ?? '')}</span>;
 }
 

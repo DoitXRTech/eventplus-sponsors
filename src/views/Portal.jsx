@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { LogOut, ArrowLeft, Eye, ClipboardCheck, CheckCircle2, FileText, Image as ImageIcon, Calendar } from 'lucide-react';
 import { ASSET_STATUS } from '../lib/catalog.js';
 import { useStore, daysUntil, fmtDate, daysSince } from '../lib/store.jsx';
-import { useTenant } from '../lib/tenant.jsx';
+import { useTenant, useShownName } from '../lib/tenant.jsx';
 import { supabase } from '../lib/supabase.js';
 import { Card, Pill, TierPill, Button, Textarea, DownloadButton, Empty, useBusy, BrandMark, EventplusLogo, ThemeToggle } from '../ui.jsx';
 import { Conversation, AttendeesPanel, StartupsPanel, CommitmentsList } from './panels.jsx';
@@ -46,6 +46,7 @@ const Section = ({ id, title, sub, children, className = '' }) => (
 export default function ClientPortal({ id, preview = false, setView }) {
   const { data, me, run } = useStore();
   const { name: orgName, showEventplusPortal } = useTenant();
+  const shownName = useShownName();
   const s = data.byId[id];
   const ev = data.event;
   if (!s) return <div className="p-8"><Empty>No encontramos este patrocinio.</Empty></div>;
@@ -81,7 +82,7 @@ export default function ClientPortal({ id, preview = false, setView }) {
           </>
         )}
         <BrandMark size={32} />
-        <div className="flex-1 min-w-0"><div className="font-display ink leading-tight truncate">{orgName || 'Patrocinios'}</div><div className="text-xs text-stone-500 truncate">Portal de {s.name}</div></div>
+        <div className="flex-1 min-w-0"><div className="font-display ink leading-tight truncate">{shownName || 'Patrocinios'}{!shownName && orgName && <span className="sr-only"> de {orgName}</span>}</div><div className="text-xs text-stone-500 truncate">Portal de {s.name}</div></div>
         <ThemeToggle />
         {!preview && <Button size="sm" Icon={LogOut} onClick={() => supabase.auth.signOut()}>Salir</Button>}
       </header>
@@ -100,7 +101,7 @@ export default function ClientPortal({ id, preview = false, setView }) {
         </Card>
 
         {(pending.length > 0 || p?.status === 'enviada') && (
-          <Card className="p-5 border-orange-200 bg-orange-50/40 flex flex-col sm:flex-row sm:items-center gap-3">
+          <Card className="p-5 warn-surface flex flex-col sm:flex-row sm:items-center gap-3">
             <ClipboardCheck size={20} className="accent-text flex-shrink-0" />
             <div className="flex-1 text-sm ink">
               {pending.length > 0 && <span>{pending.length === 1 ? 'Tienes 1 pieza esperando tu aprobación' : `Tienes ${pending.length} piezas esperando tu aprobación`}{p?.status === 'enviada' ? ' y ' : '.'}</span>}

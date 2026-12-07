@@ -29,7 +29,7 @@ const FONTS = ["inter", "roboto", "open-sans", "montserrat", "poppins", "lato", 
 // La misma regla esta en orgSlug() de src/lib/tenant.jsx, que la usa para mostrar el link
 // antes de guardar; la que decide es esta.
 function orgSlug(name: string) {
-  return name.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
+  return name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
     .replace(/[^a-z0-9]+/g, "-").slice(0, 60).replace(/^-+|-+$/g, "");
 }
 
@@ -198,10 +198,10 @@ Deno.serve(async (req) => {
     }
 
     if (body.action === "update_org") {
-      const { id, color_primary, color_accent, font_family, font_size, show_eventplus_login, show_eventplus_portal, show_org_logo } = body as {
+      const { id, color_primary, color_accent, font_family, font_size, show_eventplus_login, show_eventplus_portal, show_org_logo, show_org_name, color_opacity } = body as {
         id: string; color_primary?: string | null; color_accent?: string | null;
         font_family?: string | null; font_size?: number | null; show_eventplus_login?: boolean; show_eventplus_portal?: boolean;
-        show_org_logo?: boolean;
+        show_org_logo?: boolean; show_org_name?: boolean; color_opacity?: number | null;
       };
       const name = String(body.name || "").trim();
       if (!id || !name) return json({ error: "faltan_datos" }, 400);
@@ -211,6 +211,8 @@ Deno.serve(async (req) => {
       if ((color_primary && !HEX.test(color_primary)) || (color_accent && !HEX.test(color_accent))) return json({ error: "color_invalido" }, 400);
       if (font_family && !FONTS.includes(font_family)) return json({ error: "fuente_invalida" }, 400);
       if (font_size != null && !(Number.isInteger(font_size) && font_size >= 14 && font_size <= 18)) return json({ error: "tamano_invalido" }, 400);
+      // Opacidad de los colores (0020): 10 a 100; 20 es la de EventPlus.
+      if (color_opacity != null && !(Number.isInteger(color_opacity) && color_opacity >= 10 && color_opacity <= 100)) return json({ error: "opacidad_invalida" }, 400);
       // El link solo cambia si cambia el nombre: guardar colores no le mueve el link a una
       // organizacion vieja cuyo slug no coincide con su nombre.
       const { data: current } = await admin.from("organizations").select("name, slug").eq("id", id).maybeSingle();
@@ -230,6 +232,10 @@ Deno.serve(async (req) => {
       if (typeof show_eventplus_portal === "boolean") update.show_eventplus_portal = show_eventplus_portal;
       // Ocultar el logo de la organizacion no lo borra: logo_path queda para volver a mostrarlo.
       if (typeof show_org_logo === "boolean") update.show_org_logo = show_org_logo;
+      // Ocultar el nombre (0021) solo lo saca de al lado del logo; el nombre no cambia.
+      if (typeof show_org_name === "boolean") update.show_org_name = show_org_name;
+      // La columna es NOT NULL: si no llega (o llega null), queda la que tenia.
+      if (color_opacity != null) update.color_opacity = color_opacity;
       const { data, error } = await admin.from("organizations")
         .update(update)
         .eq("id", id).select().single();

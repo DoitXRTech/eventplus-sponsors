@@ -16,8 +16,8 @@ function TicketBar({ s }) {
   const pct = s.ticketCap ? (s.inscritos / s.ticketCap) * 100 : 0;
   return (
     <div className="flex items-center gap-2 min-w-0">
-      <div className="flex-1 h-1.5 bg-stone-100 rounded-full overflow-hidden">
-        <div className="h-full rounded-full" style={{ width: `${pct}%`, background: pct < 60 ? '#FF5A1F' : '#1B4332' }} />
+      <div className="flex-1 h-1.5 track rounded-full overflow-hidden">
+        <div className={`h-full rounded-full ${pct < 60 ? 'bar-warn' : 'bar-ok'}`} style={{ width: `${pct}%` }} />
       </div>
       <span className="text-xs font-mono text-stone-700 whitespace-nowrap">{s.inscritos}/{s.ticketCap}</span>
     </div>

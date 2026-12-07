@@ -73,7 +73,7 @@ export function Conversation({ sponsor, readOnly = false, maxHeight = '', quiet 
                         <span className="font-medium text-stone-700">{c.author_name}</span>{c.author_role ? ` · ${c.author_role}` : ''} · {fmtTime(c.created_at)}
                       </div>
                       <div className={`inline-block text-left px-3.5 py-2.5 rounded-2xl text-sm whitespace-pre-wrap break-words
-                        ${c.internal ? 'bg-amber-50 border border-amber-200 text-amber-950' : mine ? 'ink-bg' : 'bg-stone-100 text-stone-900'}`}>
+                        ${c.internal ? 'border warn-surface text-stone-900' : mine ? 'ink-bg' : 'bg-stone-100 text-stone-900'}`}>
                         {c.internal && <div className="text-xs font-semibold mb-1 inline-flex items-center gap-1"><Lock size={10} /> Nota interna</div>}
                         {c.context_label && <div className={`text-xs mb-1 ${mine && !c.internal ? 'on-ink-muted' : 'text-stone-500'}`}>Sobre: {c.context_label}</div>}
                         <div>{c.body}</div>
@@ -100,7 +100,7 @@ export function Conversation({ sponsor, readOnly = false, maxHeight = '', quiet 
             className="w-full text-sm outline-none resize-y bg-transparent" />
           {file && (
             <div className="text-xs text-stone-700 flex items-center gap-2 mb-2"><Paperclip size={12} /> {file.name} <span className="text-stone-500">{fmtSize(file.size)}</span>
-              <button className="text-red-700 hover:underline" onClick={() => setFile(null)}>Quitar</button></div>
+              <button className="danger-text hover:underline" onClick={() => setFile(null)}>Quitar</button></div>
           )}
           <div className="flex flex-wrap items-center gap-2">
             <FileButton size="sm" Icon={Paperclip} onFile={setFile}>Adjuntar</FileButton>
@@ -353,7 +353,7 @@ export function CommitmentsList({ sponsor, canEdit = false, limit }) {
           const Icon = done ? CheckCircle2 : Circle;
           const inner = (
             <>
-              <Icon size={16} className={`flex-shrink-0 mt-0.5 ${done ? 'text-emerald-700' : 'text-stone-300'}`} />
+              <Icon size={16} className={`flex-shrink-0 mt-0.5 ${done ? 'ok-text' : 'text-stone-300'}`} />
               <span className="flex-1 min-w-0">
                 <span className={`text-sm ${done ? 'text-stone-500' : 'ink'}`}>{c.name}</span>
                 <span className="block text-xs text-stone-500">{c.cat}{typeof c.value === 'number' ? ` · ${c.value} ${c.unit || ''}` : ''}{done ? ` · cumplido el ${fmtDate(sponsor.done[c.key])}` : ''}</span>

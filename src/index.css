@@ -17,25 +17,57 @@
   --topbar: rgba(246, 248, 247, .86);
   --focus: #080808;
   --scroll-thumb: #C5CDC8;
-  --track: #E0E6E2;                /* fondo de barras de progreso */
+  --track: #E4EDE8;                /* fondo de barras de progreso (Chip Wash Light de EventPlus) */
   /* Estados (pastillas): color + su lavado. */
   --tone-neutral-bg: #E4EDE8; --tone-neutral-fg: #3A403C;
   --tone-ok-bg: #D5F2E2;      --tone-ok-fg: #17663A;
   --tone-warn-bg: #FFEFC2;    --tone-warn-fg: #7A5300;
   --tone-danger-bg: #FDE2E2;  --tone-danger-fg: #B42318;
-  /* Paquete Partner y etapa Post-evento: casi negros, en oscuro se invierten. */
-  --tier-dark: #0F1419; --tier-dark-fg: #FFFFFF;
+  /* Avisos grandes (tarjeta de cupos en riesgo, notas internas): el amarillo y el rojo de
+     EventPlus muy suaves, con el borde del color. */
+  --warn-soft: #FFF9E6; --warn-line: #FFE69D;
+  --danger-soft: #FFEFEF; --danger-line: #FFBABB;
+  /* Barras de progreso: verde, amarillo y rojo de EventPlus (tokens.js de admin-eventplus). En
+     claro, apenas mas oscuros para llegar a 3:1 sobre la tarjeta. */
+  --bar-ok: #2AA35F; --bar-warn: #A98B35; --bar-danger: #FF3A3D;
+  /* Colores por categoria (paquetes, etapas, actividad): los del modal de accesos de EventPlus
+     (azul, rosa, cian, amarillo y verde) mas el morado de su sistema de diseño, usados como
+     EventPlus pinta los accesos: el color al 20 % de fondo y el texto en el mismo tono.
+     Por color: el color lleno (puntitos y barras, 3:1 sobre la tarjeta), -bg (etiquetas, 20 %),
+     -soft (tarjetas, 12 %) y -fg (texto, 4.5:1 sobre -bg). En claro el cian y el amarillo se
+     oscurecen para leerse sobre blanco. Ver .cat-* abajo y CAT en src/lib/catalog.js. */
+  --cat-blue: #4464FF;   --cat-blue-bg: rgba(68,100,255,.2);   --cat-blue-soft: rgba(68,100,255,.12);   --cat-blue-fg: #3852CE;
+  --cat-pink: #FF2089;   --cat-pink-bg: rgba(255,32,137,.2);   --cat-pink-soft: rgba(255,32,137,.12);   --cat-pink-fg: #B51962;
+  --cat-cyan: #039C9C;   --cat-cyan-bg: rgba(0,255,255,.2);    --cat-cyan-soft: rgba(0,255,255,.12);    --cat-cyan-fg: #047777;
+  --cat-yellow: #9C9303; --cat-yellow-bg: rgba(255,240,0,.2);  --cat-yellow-soft: rgba(255,240,0,.12);  --cat-yellow-fg: #777004;
+  --cat-green: #2AA35F;  --cat-green-bg: rgba(51,202,117,.2);  --cat-green-soft: rgba(51,202,117,.12);  --cat-green-fg: #207344;
+  --cat-purple: #BB6BD9; --cat-purple-bg: rgba(187,107,217,.2); --cat-purple-soft: rgba(187,107,217,.12); --cat-purple-fg: #854D9A;
   /* Marca por organizacion: src/lib/tenant.jsx (brandVars) las pisa en runtime. Estos son
-     los de EventPlus, sin organizacion (DEFAULT_COLORS). Las que terminan en -l / -d son la
-     version para leer sobre fondo claro / oscuro; el modo elige abajo. */
-  --tenant-ink: #080808; --tenant-on-ink: #FFFFFF; --tenant-on-ink-muted: #9A9A9A;
-  --tenant-on-ink-line: rgba(255,255,255,.10); --tenant-on-ink-overlay: #2E2E2E;
+     los de EventPlus, sin organizacion (DEFAULT_COLORS, al 20 %). Las que terminan en -l / -d
+     son la version para el modo claro / oscuro (el principal va mezclado con la pagina y el
+     acento con la tarjeta de cada modo, a la opacidad de la organizacion); el modo elige abajo. */
+  --tenant-ink: #080808;
   --tenant-accent: #33CA75; --tenant-on-accent: #080808;
-  --tenant-accent-on-ink: #33CA75;
   --tenant-ink-text-l: #080808; --tenant-ink-text-d: #F4F6F5;
   --tenant-accent-text-l: #1C7A45; --tenant-accent-text-d: #33CA75;
+  --tenant-ink-bg-l: #C6C8C7; --tenant-ink-bg-d: #333333;
+  --tenant-on-ink-l: #080808; --tenant-on-ink-d: #FFFFFF;
+  --tenant-on-ink-muted-l: #4B4B4B; --tenant-on-ink-muted-d: #ADADAD;
+  --tenant-on-ink-line-l: rgba(8,8,8,.10); --tenant-on-ink-line-d: rgba(255,255,255,.10);
+  --tenant-on-ink-overlay-l: #ABADAC; --tenant-on-ink-overlay-d: #505050;
+  --tenant-accent-on-ink-l: #1B5F39; --tenant-accent-on-ink-d: #33CA75;
+  --tenant-accent-wash-l: #D6F4E3; --tenant-accent-wash-d: #254436;
+  --tenant-on-accent-wash-l: #207344; --tenant-on-accent-wash-d: #33CA75;
   --tenant-ink-text: var(--tenant-ink-text-l);
   --tenant-accent-text: var(--tenant-accent-text-l);
+  --tenant-ink-bg: var(--tenant-ink-bg-l);
+  --tenant-on-ink: var(--tenant-on-ink-l);
+  --tenant-on-ink-muted: var(--tenant-on-ink-muted-l);
+  --tenant-on-ink-line: var(--tenant-on-ink-line-l);
+  --tenant-on-ink-overlay: var(--tenant-on-ink-overlay-l);
+  --tenant-accent-on-ink: var(--tenant-accent-on-ink-l);
+  --tenant-accent-wash: var(--tenant-accent-wash-l);
+  --tenant-on-accent-wash: var(--tenant-on-accent-wash-l);
   /* Verde de EventPlus: botones principales, item activo y estados seleccionados. Es fijo,
      no depende de la marca de la organizacion (un acento oscuro o gris los dejaba invisibles). */
   --ep-green: #33CA75;
@@ -62,14 +94,28 @@ html.dark {
   --topbar: rgba(8, 8, 8, .86);
   --focus: #33CA75;
   --scroll-thumb: #444444;
-  --track: #3B3D42;
+  --track: rgba(255, 255, 255, .15); /* la pista vacia de los medidores de EventPlus */
   --tone-neutral-bg: rgba(255,255,255,.12); --tone-neutral-fg: #D2D5D8;
   --tone-ok-bg: rgba(51,202,117,.20);      --tone-ok-fg: #4FD98A;
   --tone-warn-bg: rgba(255,210,77,.20);    --tone-warn-fg: #FFD24D;
   --tone-danger-bg: rgba(255,58,61,.20);   --tone-danger-fg: #FF7A7C;
-  --tier-dark: #E2E4E6; --tier-dark-fg: #080808;
+  --warn-soft: rgba(255,210,77,.08); --warn-line: rgba(255,210,77,.45);
+  --danger-soft: rgba(255,58,61,.08); --danger-line: rgba(255,58,61,.45);
+  --bar-ok: #33CA75; --bar-warn: #FFD24D; --bar-danger: #FF3A3D;
+  --cat-cyan: #00FFFF;   --cat-cyan-fg: #00FFFF;
+  --cat-yellow: #FFF000; --cat-yellow-fg: #FFF000;
+  --cat-green: #33CA75;  --cat-green-fg: #33CA75;
+  --cat-blue-fg: #7C93FF; --cat-pink-fg: #FF63AC; --cat-purple-fg: #C989E1;
   --tenant-ink-text: var(--tenant-ink-text-d);
   --tenant-accent-text: var(--tenant-accent-text-d);
+  --tenant-ink-bg: var(--tenant-ink-bg-d);
+  --tenant-on-ink: var(--tenant-on-ink-d);
+  --tenant-on-ink-muted: var(--tenant-on-ink-muted-d);
+  --tenant-on-ink-line: var(--tenant-on-ink-line-d);
+  --tenant-on-ink-overlay: var(--tenant-on-ink-overlay-d);
+  --tenant-accent-on-ink: var(--tenant-accent-on-ink-d);
+  --tenant-accent-wash: var(--tenant-accent-wash-d);
+  --tenant-on-accent-wash: var(--tenant-on-accent-wash-d);
   --ep-green-text: #33CA75;
   --ep-danger-text: #FF3A3D;
   --switch-track: #333333; --switch-line: #444444;
@@ -85,10 +131,15 @@ body, html, #root { font-family: var(--font-body); background: var(--page); colo
 .font-mono { font-family: inherit; font-variant-numeric: tabular-nums; }
 code.font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 
-/* El color de marca va tal cual como FONDO (.ink-bg / .accent-bg), y esas clases ponen
-   tambien el texto que va encima (blanco u oscuro, por contraste). Como TEXTO (.ink /
+/* Los colores de marca como FONDO van "lavados", como EventPlus: mezclados a la opacidad que
+   elige la organizacion (20 % por defecto, 100 % es lleno). .ink-bg es el principal, mezclado
+   con la pagina como el item activo de la sidebar (tarjeta destacada, avisos, tus mensajes),
+   con texto blanco u oscuro;
+   .accent-wash es el acento (globitos con numeros, inicial) con texto en el tono del acento.
+   .accent-bg es el acento lleno, solo para puntitos (las barras van en los colores de EventPlus, .bar-*). Como TEXTO (.ink /
    .accent-text) se usa la version que se lee sobre el fondo del modo actual. */
 .accent-bg { background: var(--tenant-accent); color: var(--tenant-on-accent); }
+.accent-wash { background: var(--tenant-accent-wash); color: var(--tenant-on-accent-wash); }
 .accent-text { color: var(--tenant-accent-text); }
 /* Como EventPlus: verde al 20% con borde y texto verdes, nunca un relleno solido. */
 .ep-wash { background: var(--ep-green-wash); color: var(--ep-green-text); border: 1px solid var(--ep-green); }
@@ -100,7 +151,7 @@ code.font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 /* Algo que todavia no se aplico (una sugerencia en borrador): borde verde punteado. */
 .ep-draft { background: var(--ep-green-tint); border: 1px dashed var(--ep-green); }
 .ink { color: var(--tenant-ink-text); }
-.ink-bg { background: var(--tenant-ink); color: var(--tenant-on-ink); }
+.ink-bg { background: var(--tenant-ink-bg); color: var(--tenant-on-ink); }
 /* Dentro de un .ink-bg: texto secundario, separadores y un fondo un poco mas marcado. */
 .on-ink-muted { color: var(--tenant-on-ink-muted); }
 .on-ink-line { border-color: var(--tenant-on-ink-line); }
@@ -168,6 +219,41 @@ select.field, select.select-arrow {
 .tone-ok { background: var(--tone-ok-bg); color: var(--tone-ok-fg); }
 .tone-warn { background: var(--tone-warn-bg); color: var(--tone-warn-fg); }
 .tone-danger { background: var(--tone-danger-bg); color: var(--tone-danger-fg); }
+/* Texto de estado (mensajes de exito, error y aviso) en el verde, rojo y amarillo de EventPlus,
+   los mismos de las pastillas: el rojo puro (#FF3A3D) da 4.4:1 sobre la tarjeta oscura, por
+   eso el texto va un poco mas claro. */
+.ok-text { color: var(--tone-ok-fg); }
+.danger-text { color: var(--tone-danger-fg); }
+.warn-text { color: var(--tone-warn-fg); }
+
+/* Categorias (paquetes, etapas, actividad) con los colores de EventPlus. .cat-<color> elige el
+   color y las otras clases lo usan: .cat-tag (etiqueta: lavado al 20 % y texto en el tono,
+   como los accesos de EventPlus), .cat-bar (lo mismo con el borde del color, como sus botones),
+   .cat-dot (puntito o barra llena), .cat-soft (fondo de tarjeta) y .cat-text (texto o icono).
+   neutral es la pastilla gris de EventPlus ("sin color"). */
+.cat-blue   { --cat: var(--cat-blue);   --cat-bg: var(--cat-blue-bg);   --cat-soft: var(--cat-blue-soft);   --cat-fg: var(--cat-blue-fg); }
+.cat-pink   { --cat: var(--cat-pink);   --cat-bg: var(--cat-pink-bg);   --cat-soft: var(--cat-pink-soft);   --cat-fg: var(--cat-pink-fg); }
+.cat-cyan   { --cat: var(--cat-cyan);   --cat-bg: var(--cat-cyan-bg);   --cat-soft: var(--cat-cyan-soft);   --cat-fg: var(--cat-cyan-fg); }
+.cat-yellow { --cat: var(--cat-yellow); --cat-bg: var(--cat-yellow-bg); --cat-soft: var(--cat-yellow-soft); --cat-fg: var(--cat-yellow-fg); }
+.cat-green  { --cat: var(--cat-green);  --cat-bg: var(--cat-green-bg);  --cat-soft: var(--cat-green-soft);  --cat-fg: var(--cat-green-fg); }
+.cat-purple { --cat: var(--cat-purple); --cat-bg: var(--cat-purple-bg); --cat-soft: var(--cat-purple-soft); --cat-fg: var(--cat-purple-fg); }
+.cat-neutral { --cat: rgb(var(--c-stone-500)); --cat-bg: var(--tone-neutral-bg); --cat-soft: rgb(var(--c-stone-50)); --cat-fg: var(--tone-neutral-fg); }
+.cat-tag  { background: var(--cat-bg); color: var(--cat-fg); }
+.cat-bar  { background: var(--cat-bg); color: var(--cat-fg); box-shadow: inset 0 0 0 1px var(--cat); }
+.cat-dot  { background: var(--cat); }
+.cat-soft { background: var(--cat-soft); }
+.cat-text { color: var(--cat-fg); }
+
+/* Barras de progreso: llenas en el verde, amarillo o rojo de EventPlus sobre .track. */
+.bar-ok { background: var(--bar-ok); }
+.bar-warn { background: var(--bar-warn); }
+.bar-danger { background: var(--bar-danger); }
+
+/* Avisos grandes (cupos en riesgo, notas internas, errores en una tarjeta): fondo muy suave y
+   borde del color, sobre el texto normal. Solo el color del borde: el ancho lo pone quien la
+   usa (border, border-b), y va despues de .cream-border para ganarle. */
+.warn-surface { background: var(--warn-soft); border-color: var(--warn-line); }
+.danger-surface { background: var(--danger-soft); border-color: var(--danger-line); }
 
 .scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
 .scrollbar-thin::-webkit-scrollbar-thumb { background: var(--scroll-thumb); border-radius: 3px; }

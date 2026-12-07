@@ -34,7 +34,7 @@ export default function PipelineKanban({ setView }) {
               <div key={stage.key} className="w-64 sm:w-72 flex-shrink-0">
                 <div className="px-1 mb-3 flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <span className="w-2 h-2 rounded-full" style={{ background: stage.color }} />
+                    <span className={`w-2 h-2 rounded-full cat-dot ${stage.cat}`} />
                     <span className="font-display text-sm ink">{stage.label}</span>
                     <span className="text-xs text-stone-500">· {inStage.length}</span>
                   </div>
