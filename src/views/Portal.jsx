@@ -65,7 +65,7 @@ export default function ClientPortal({ id, preview = false, setView }) {
       {preview && (
         <div className="ink-bg px-4 sm:px-8 py-2.5 text-xs flex flex-wrap items-center gap-x-3 gap-y-2">
           <Eye size={14} /> <span className="flex-1 min-w-[180px]">Vista previa del portal de {s.name}, tal como lo ve el patrocinador. Solo lectura.</span>
-          <select value={s.id} onChange={(e) => setView({ name: 'portal', id: e.target.value })} aria-label="Ver otro patrocinador" className="bg-white text-stone-900 px-2 py-1 rounded-md text-xs max-w-[180px]">
+          <select value={s.id} onChange={(e) => setView({ name: 'portal', id: e.target.value })} aria-label="Ver otro patrocinador" className="select-arrow bg-white text-stone-900 px-2 py-1 rounded-md text-xs max-w-[180px]">
             {data.sponsors.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
           </select>
           <button onClick={() => setView({ name: 'sponsor', id: s.id })} className="inline-flex items-center gap-1 underline"><ArrowLeft size={12} /> Volver al panel</button>

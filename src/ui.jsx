@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { X, Download, Loader2, AlertCircle, CheckCircle2, Copy, Moon, Sun } from 'lucide-react';
+import { X, Download, Loader2, AlertCircle, CheckCircle2, Copy } from 'lucide-react';
 import { TIER_COLORS, STAGES, initialsOf } from './lib/catalog.js';
 import { useStore, useSignedUrl, signedUrl, hasFile } from './lib/store.jsx';
 import { isHex, isLight, onColor } from './lib/color.js';
@@ -58,9 +58,11 @@ export function EventplusLogo({ onDark, className = 'h-5' }) {
 
 // Logo de la organizacion (fondo blanco de verdad: los logos suelen venir pensados para
 // blanco), o su inicial sobre el color de acento si no subio logo. Sin organizacion, el
-// isotipo de EventPlus.
+// isotipo de EventPlus. Si el admin oculto el logo de la organizacion, no se muestra nada y
+// queda solo su nombre.
 export function BrandMark({ size = 36 }) {
-  const { name, logoUrl } = useTenant();
+  const { name, logoUrl, showOrgLogo } = useTenant();
+  if (name && !showOrgLogo) return null;
   const box = { width: size, height: size };
   if (logoUrl) return <img src={logoUrl} alt={name || 'Logo'} style={box} className="rounded-md object-contain flex-shrink-0 bg-[#fff] p-0.5" />;
   if (name) return <div style={box} className="accent-bg rounded-md flex items-center justify-center flex-shrink-0 font-display" aria-hidden="true">{name[0].toUpperCase()}</div>;
@@ -74,15 +76,40 @@ export function BrandMark({ size = 36 }) {
 }
 
 // Switch de modo claro / oscuro. onInk: va sobre el color de la sidebar.
+// Es el de EventPlus: pista gris y una perilla oscura con la luna o blanca con el sol (colores
+// fijos, iguales para todas las organizaciones). Todo en rem, para que escale junto con el
+// tamaño de letra de la organizacion: antes la pista iba en rem y la perilla en px, y con
+// letra chica la luna quedaba afuera de la pista.
+const SwitchMoon = () => (
+  <svg viewBox="0 0 16 16" className="w-4 h-4" aria-hidden="true">
+    <path fill="#fff" d="M4.64646 0.0594232C5.09719 -0.163651 5.55321 0.295018 5.44801 0.786805C5.33056 1.33585 5.26855 1.90544 5.26855 2.4895C5.26873 6.97528 8.90484 10.6114 13.3906 10.6116C13.9751 10.6116 14.5451 10.5493 15.0944 10.4315C15.5862 10.3261 16.0449 10.782 15.8219 11.2327C14.4595 13.9865 11.6223 15.8801 8.3418 15.8801C3.73471 15.8799 0 12.1455 0 7.53833C0 4.25841 1.89338 1.42197 4.64646 0.0594232Z" />
+  </svg>
+);
+const SwitchSun = () => (
+  <svg viewBox="0 0 16 16" className="w-4 h-4" aria-hidden="true">
+    <g fill="#FCDD59">
+      <circle cx="8" cy="8" r="4" />
+      <rect x="7.333" width="1.333" height="2.667" rx=".667" />
+      <rect x="7.333" y="13.333" width="1.333" height="2.667" rx=".667" />
+      <rect x="16" y="7.333" width="1.333" height="2.667" rx=".667" transform="rotate(90 16 7.333)" />
+      <rect x="2.667" y="7.333" width="1.333" height="2.667" rx=".667" transform="rotate(90 2.667 7.333)" />
+      <rect x="13.885" y="1.333" width="1.333" height="2.667" rx=".667" transform="rotate(45 13.885 1.333)" />
+      <rect x="3.219" y="12" width="1.333" height="2.667" rx=".667" transform="rotate(45 3.219 12)" />
+      <rect x="2" y="2.276" width="1.333" height="2.667" rx=".667" transform="rotate(-45 2 2.276)" />
+      <rect x="12" y="12.943" width="1.333" height="2.667" rx=".667" transform="rotate(-45 12 12.943)" />
+    </g>
+  </svg>
+);
 export function ThemeToggle({ onInk = false, className = '' }) {
   const dark = useTheme() === 'dark';
   return (
     <button type="button" role="switch" aria-checked={dark} onClick={() => setTheme(dark ? 'light' : 'dark')}
       title={dark ? 'Pasar a modo claro' : 'Pasar a modo oscuro'} aria-label="Modo oscuro"
-      className={`relative inline-flex items-center w-12 h-7 rounded-full flex-shrink-0 transition-colors border ${onInk ? 'on-ink-line on-ink-overlay' : 'cream-border bg-stone-100'} ${className}`}>
-      <span className={`absolute top-0.5 w-[22px] h-[22px] rounded-full flex items-center justify-center transition-all shadow-sm
-        ${dark ? 'left-[calc(100%-24px)] accent-bg' : 'left-0.5 bg-[#fff] text-[#080808]'}`}>
-        {dark ? <Moon size={12} strokeWidth={2.2} /> : <Sun size={12} strokeWidth={2.2} />}
+      className={`relative w-16 h-8 rounded-full flex-shrink-0 ${className}`}>
+      <span aria-hidden="true" className={`absolute inset-0 rounded-full border transition-colors ${onInk ? 'on-ink-line on-ink-overlay' : 'switch-track'}`} />
+      <span aria-hidden="true" className={`absolute top-1 left-1 w-6 h-6 rounded-full flex items-center justify-center transition-transform shadow-[0_2px_8px_rgba(0,0,0,0.13)]
+        ${dark ? 'translate-x-8 bg-[#181818]' : 'translate-x-0 bg-[#fff]'}`}>
+        {dark ? <SwitchMoon /> : <SwitchSun />}
       </span>
     </button>
   );
@@ -124,7 +151,7 @@ export const IconButton = ({ Icon, onClick, label, disabled }) => (
 const BTN = {
   primary: 'ep-wash max-sm:min-h-[44px]',
   ghost: 'btn-secondary',
-  danger: 'tone-danger border border-current hover:brightness-110',
+  danger: 'ep-danger',
 };
 export const Button = ({ kind = 'ghost', size = 'md', Icon, children, className = '', busy, disabled, ...rest }) => (
   <button type="button" disabled={disabled || busy}

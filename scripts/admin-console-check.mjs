@@ -150,6 +150,12 @@ if (created?.organization) {
   check('update_org rechaza un tamaño fuera de 14 a 18', Boolean(badSizeErr) || badSize?.error === 'tamano_invalido');
   const { data: keep } = await invoke(admin, { action: 'update_org', id: created.organization.id, name: editedName, color_primary: '#111111', color_accent: '#222222' });
   check('update_org sin fuente ni logo de EventPlus no los borra', keep?.organization?.font_family === 'montserrat' && keep?.organization?.show_eventplus_portal === false);
+  // 0019: ocultar el logo de la organizacion no borra logo_path, y no se pierde si no se manda.
+  const { data: hidden, error: hiddenErr } = await invoke(admin, { action: 'update_org', id: created.organization.id, name: editedName, show_org_logo: false });
+  check('update_org oculta el logo de la organizacion', !hiddenErr && hidden?.organization?.show_org_logo === false, hiddenErr?.message || hidden?.error);
+  const { data: stillHidden } = await invoke(admin, { action: 'update_org', id: created.organization.id, name: editedName, color_accent: '#222222' });
+  check('update_org sin show_org_logo no lo vuelve a mostrar', stillHidden?.organization?.show_org_logo === false);
+  await invoke(admin, { action: 'update_org', id: created.organization.id, name: editedName, show_org_logo: true });
   check('guardar sin cambiar el nombre no cambia el link', keep?.organization?.slug === `${slug}-editado`, keep?.organization?.slug);
   const clash = await errorCode(await invoke(admin, { action: 'update_org', id: created.organization.id, name: 'StartCo' }));
   check('update_org no deja usar el nombre (link) de otra organizacion', clash === 'ya_existe_una_organizacion_con_ese_nombre', clash);

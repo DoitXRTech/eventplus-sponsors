@@ -228,6 +228,7 @@ function BrandCard() {
         ))}
       </div>
       {org.logo_path && <a href={orgAssetUrl(org.logo_path)} target="_blank" rel="noreferrer" className="text-xs accent-text underline">Ver el logo en tamaño completo</a>}
+      {org.show_org_logo === false && <p className="text-xs text-stone-500">EventPlus ocultó el logo: en el login, el panel y el portal se ve solo el nombre de {org.name}.</p>}
 
       {pending && (
         <div className="rounded-2xl border cream-border bg-stone-50 p-4 space-y-2">

@@ -18,7 +18,7 @@ import eventplusFavicon from '../assets/eventplus/favicon.svg';
 export const DEFAULT_COLORS = { colorPrimary: '#080808', colorAccent: '#33CA75' };
 const DEFAULT = {
   name: null, slug: null, logoUrl: null, faviconUrl: null, ...DEFAULT_COLORS,
-  fontFamily: DEFAULT_FONT, fontSize: DEFAULT_FONT_SIZE, showEventplusLogin: true, showEventplusPortal: true,
+  fontFamily: DEFAULT_FONT, fontSize: DEFAULT_FONT_SIZE, showEventplusLogin: true, showEventplusPortal: true, showOrgLogo: true,
 };
 const accentFavicon = (color) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" rx="14" fill="${color}"/></svg>`)}`;
 
@@ -49,6 +49,8 @@ const fromRow = (row) => ({
   // Si la columna todavia no existe (base sin la migracion 0016), se muestra EventPlus.
   showEventplusLogin: row.show_eventplus_login !== false,
   showEventplusPortal: row.show_eventplus_portal !== false,
+  // Sin la columna (base sin 0019) se muestra, como hasta ahora.
+  showOrgLogo: row.show_org_logo !== false,
 });
 
 // Variables CSS de marca (las usa src/index.css). Los colores elegidos se usan tal cual como

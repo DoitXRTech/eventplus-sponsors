@@ -2,7 +2,7 @@
 
 Plataforma de patrocinios de eventos para varias organizaciones. El equipo de cada organización lleva cada patrocinio de kickoff a post-evento (etapas, piezas para aprobar, contrato, propuesta, compromisos, inscritos, apadrinamientos, datos legales y conversación). Cada patrocinador tiene un portal para aprobar, pedir cambios, subir documentos e inscribir gente.
 
-Stack: Vite 5, React 18, Tailwind 3 y Supabase (Postgres con RLS, Auth por email y clave, Storage y Edge Functions en Deno). Interfaz en español, de tú, con montos en COP.
+Stack: Vite 5, React 18, Tailwind 3 y Supabase (Postgres con RLS, Auth por email y clave o con Google, Storage y Edge Functions en Deno). Interfaz en español, de tú, con montos en COP.
 
 Contexto: la primera base (Briam, 1 de noviembre) resolvió todo el flujo de patrocinios para un solo cliente, StartCo, con usuarios de prueba creados por script. Del 9 al 18 de noviembre se volvió multi-organización, con altas desde la app, Edge Functions, administrador de plataforma y marca por organización. Muchas reglas de esta guía salen de errores reales de esa transición: aparecieron en lo que el ticket no mencionaba.
 
@@ -21,6 +21,7 @@ npm run seed:build   # regenera supabase/seed.sql y supabase/setup.sql (migracio
 
 - Scripts contra la base: cada `scripts/*.mjs` dice en sus primeras líneas qué variables necesita y cómo se corre. En general, `SUPABASE_URL` más `SUPABASE_ANON_KEY` para los que entran como usuario (`rls-check.mjs` y los `*-check.mjs`), o `SUPABASE_SERVICE_ROLE_KEY` para los de administración. `DEMO_PASSWORD` es la clave de los usuarios de demo y QA.
 - `node scripts/rls-check.mjs`: permisos de cada rol y aislamiento entre organizaciones.
+- `APP_URL=https://<dominio>/ node scripts/login-google-check.mjs`: configuración del login con Google (proveedor activo, registro cerrado y URL de vuelta). No crea nada.
 - `node scripts/cleanup-test-data.mjs --dry-run` y después sin `--dry-run`: borra lo que dejaron las pruebas.
 - `node scripts/live-snapshot.mjs save` y `restore`: foto de los datos y del bucket antes de pruebas que escriben (`scripts/e2e-live.cjs`).
 - Stack local sin Docker: ver `local/README.md`; `./local/reset.sh` y `node local/e2e.cjs`.
@@ -41,7 +42,8 @@ npm run seed:build   # regenera supabase/seed.sql y supabase/setup.sql (migracio
 - `supabase/seed.sql` y `supabase/setup.sql` borran y vuelven a cargar los patrocinadores de ejemplo de StartCo. No los corra contra producción sin permiso explícito. `scripts/go-live.sh` es solo para instalar desde cero.
 - Organizaciones de prueba: StartCo (demo), Org B QA (`rls-check.mjs`), y QA Norte y QA Sur (`create-qa-dataset.mjs`). No las borre ni las modifique a mano.
 - El frontend se publica en Vercel (`vercel.json` manda todas las rutas a `index.html`; las variables se cargan con `scripts/vercel-env.sh`). Las Edge Functions se despliegan aparte en Supabase.
-- Se recomienda tener desactivado el registro abierto de Supabase Auth: las cuentas se crean desde la app.
+- El registro abierto de Supabase Auth tiene que estar apagado ("Allow new users to sign up"): las cuentas se crean desde la app. Con el registro abierto, quien entra con Google sin tener cuenta queda con un usuario sin acceso.
+- Login con Google: entra solo quien ya tiene cuenta con ese email (Supabase vincula Google a la cuenta existente). El botón aparece solo si Google está activado en Supabase Auth (`authProviders()` en `src/lib/supabase.js`). El cliente usa PKCE porque la vista va en el `#`. Se configura en Google Cloud (cliente OAuth con `https://<proyecto>.supabase.co/auth/v1/callback`) y en Supabase (Google con su client id y secret, y `https://<dominio>/**` en Redirect URLs, también para los previews de Vercel).
 
 ## Modelo y roles
 
@@ -108,7 +110,7 @@ La base hace cosas solas que la pantalla no muestra. Antes de escribir, revise q
 - Los colores de la organización se usan como fondo con `.ink-bg` / `.accent-bg`. El texto encima sale de las variables `--tenant-on-ink` y `--tenant-on-accent` y de las clases `.on-ink-muted` y `.on-ink-overlay`. Nunca ponga `text-white` ni un color fijo sobre un color de marca: con un color claro el texto deja de leerse. Para calcular contraste use `src/lib/color.js`.
 - La app es un módulo de EventPlus y se ve como EventPlus (`admin-eventplus/DESIGN.md`): fondo #080808, tarjetas gris carbón, verde #33CA75, botón principal "lavado" en el verde de EventPlus para todas las organizaciones (`.ep-wash`: verde al 20 %, borde y texto verdes, nunca relleno sólido; lo mismo el item activo de la sidebar y los filtros seleccionados), radios de 6 px en controles y 24 px en tarjetas. Sin organización (sin slug, o con un slug que no existe) la app usa los colores y el logo de EventPlus (`DEFAULT_COLORS` en `tenant.jsx`).
 - Modo claro y oscuro (oscuro por defecto, switch `ThemeToggle`; cada persona elige en su navegador). Las clases `white`, `stone`, `red`, `emerald`, `amber` y `orange` apuntan a variables que cambian con la clase `.dark` (`tailwind.config.js`): `bg-white` es la tarjeta y `text-stone-500` el texto secundario en los dos modos. No use colores hex fijos para fondos, bordes o textos; use esas clases, `.cream-border`, `.field`, `.app-bg` y las pastillas `<Pill tone="neutral|ok|warn|danger">`. Para un blanco de verdad (fondo de un logo, texto sobre un color fijo) use `bg-[#fff]` / `text-[#fff]`. Pruebe cada pantalla en los dos modos.
-- La marca de cada organización (logo, favicon, colores, fuente, tamaño y si se ve el logo de EventPlus en el login y en el panel/portal) la cambia solo el admin de plataforma, desde su panel (`update_org` y `upload_org_*` en `admin-console`). El equipo la ve en Configuración y manda solicitudes de cambio (`request_brand_change`, `withdraw_brand_change`) que el admin aprueba o rechaza (`review_brand_change`). No le devuelva al equipo el update sobre `organizations`.
+- La marca de cada organización (logo, favicon, colores, fuente, tamaño, si se ve su logo y si se ve el logo de EventPlus en el login y en el panel/portal) la cambia solo el admin de plataforma, desde su panel (`update_org` y `upload_org_*` en `admin-console`). El equipo la ve en Configuración y manda solicitudes de cambio (`request_brand_change`, `withdraw_brand_change`) que el admin aprueba o rechaza (`review_brand_change`). No le devuelva al equipo el update sobre `organizations`.
 - Fuentes autoalojadas (@fontsource): Inter por defecto (la de EventPlus). Cada organización puede tener otra de la lista fija de `src/lib/fonts.js`, que es la misma de `public.brand_font_ok()` y de `FONTS` en `admin-console`: si agrega una, agréguela en los tres lugares. Los títulos (`.font-display`) usan la misma fuente en semibold. Las cifras van con `tabular-nums`.
 - El tamaño de letra de la organización cambia el `font-size` de `<html>`: escriba tamaños en rem (`text-sm`, `text-[0.8125rem]`), nunca en px, para que escalen.
 - Textos de 12 px o más, sin micro etiquetas en mayúsculas, sin glows ni íconos en cajitas. Inputs de 16 px en mobile y objetivos táctiles amplios.
@@ -125,7 +127,7 @@ La base hace cosas solas que la pantalla no muestra. Antes de escribir, revise q
 
 ### 8. Migraciones y datos
 
-- Cada cambio en la base es una migración nueva y numerada (la próxima es `0019_*.sql`), idempotente (`if not exists`, `drop policy if exists`) y con un comentario arriba que explique el porqué. No edite una migración ya aplicada.
+- Cada cambio en la base es una migración nueva y numerada (la próxima es `0020_*.sql`), idempotente (`if not exists`, `drop policy if exists`) y con un comentario arriba que explique el porqué. No edite una migración ya aplicada.
 - Después de cada migración, corra `npm run seed:build` para regenerar `seed.sql` y `setup.sql`. No edite esos dos archivos a mano.
 - Una columna `NOT NULL` nueva rompe todos los inserts que no la incluyen. Busque y actualice todo lo que escribe en esa tabla (`scripts/build-seed.mjs`, `scripts/seed-data.mjs`, `scripts/create-*.mjs`, Edge Functions y RPC). Así se rompió el reseed con `events.organization_id`.
 
@@ -167,7 +169,7 @@ En orden de prioridad. Cuando un punto quede resuelto, sáquelo de esta lista en
 
 1. **Búsqueda de usuarios sin paginar (error).** `findExistingIdentity` y `ensureAuthUser` en las dos Edge Functions, y `list_orgs` en `admin-console`, usan `listUsers({ perPage: 200 })` sin pasar de página. Con más de 200 usuarios, el chequeo de identidad no encuentra a los que quedan después, el alta falla con el error en inglés de Supabase y el panel del administrador muestra emails incompletos.
 2. **Dar de baja.** Desde la app no se puede quitar a alguien del equipo, sacarle el acceso a un contacto ni desactivar una organización o un administrador.
-3. **Recuperar la clave.** No hay "olvidé mi clave": la clave solo la ve quien crea al usuario. Depende de tener correo.
+3. **Recuperar la clave.** No hay "olvidé mi clave": la clave solo la ve quien crea al usuario. Quien tiene una cuenta de Google con ese email puede entrar con Google; para el resto, depende de tener correo.
 4. **Correo y HubSpot.** Quedaron fuera de alcance y se sacaron de la pantalla (la tarjeta de Integraciones y los contactos de HubSpot de la ficha). La app no envía avisos: el admin no se entera de una solicitud de cambio de marca nueva hasta que abre su panel. Las columnas `hubspot_contacts` y `hubspot_segments` siguen en `sponsors` sin uso.
 5. **Paquetes y etapas por organización.** Los niveles, precios, cupos y etapas son los de StartCo para todas las organizaciones. Están en `src/lib/catalog.js` y en `tier_ticket_capacity` / `tier_startup_capacity`.
 6. **Más de un evento por organización.** Hoy la app usa `events[0]`.

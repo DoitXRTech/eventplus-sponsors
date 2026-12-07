@@ -70,6 +70,7 @@ function OrgEditForm({ org, orgs, onCancel, onSaved }) {
     name: org.name, color_primary: org.color_primary || DEFAULT_COLORS.colorPrimary, color_accent: org.color_accent || DEFAULT_COLORS.colorAccent,
     font_family: org.font_family || DEFAULT_FONT, font_size: org.font_size || DEFAULT_FONT_SIZE,
     show_eventplus_login: org.show_eventplus_login !== false, show_eventplus_portal: org.show_eventplus_portal !== false,
+    show_org_logo: org.show_org_logo !== false,
   });
   const [logoPath, setLogoPath] = useState(org.logo_path);
   const [faviconPath, setFaviconPath] = useState(org.favicon_path);
@@ -151,7 +152,11 @@ function OrgEditForm({ org, orgs, onCancel, onSaved }) {
       </div>
       <FontSample fontKey={f.font_family} size={f.font_size} />
       <fieldset className="space-y-2">
-        <legend className="text-xs font-medium text-stone-600 mb-1">Logo de EventPlus</legend>
+        <legend className="text-xs font-medium text-stone-600 mb-1">Logos</legend>
+        <label className="flex items-start gap-2 text-sm text-stone-800 min-h-[32px]">
+          <input type="checkbox" checked={f.show_org_logo} onChange={set('show_org_logo')} className="mt-1 w-4 h-4" />
+          <span>Mostrar el logo de {org.name} en el login, el panel y el portal (si lo ocultas, se ve solo el nombre; el logo queda guardado)</span>
+        </label>
         <label className="flex items-start gap-2 text-sm text-stone-800 min-h-[32px]">
           <input type="checkbox" checked={f.show_eventplus_login} onChange={set('show_eventplus_login')} className="mt-1 w-4 h-4" />
           <span>Mostrar &quot;by EventPlus&quot; en el login</span>

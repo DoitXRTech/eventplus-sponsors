@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   LayoutDashboard, Users, ClipboardCheck, ExternalLink, Settings, Search, Plus, Layers, LogOut, Menu, X, Loader2, AlertCircle, ArrowLeft,
 } from 'lucide-react';
-import { supabase, configured } from './lib/supabase.js';
+import { supabase, configured, authProviders } from './lib/supabase.js';
 import { StoreProvider, useStore, leaveOrg } from './lib/store.jsx';
 import { TenantProvider, useTenant } from './lib/tenant.jsx';
 import { stripDiacritics } from './lib/catalog.js';
@@ -37,20 +37,70 @@ function useHashView() {
 }
 
 /* ---------- Login ---------- */
+// Error con el que vuelve Google (?error_code=...&error_description=..., repetido en el #).
+// Login lo lee al montarse y despues lo limpia de la URL, para que no quede ni se tome como
+// una vista. Cuando el Login se muestra, supabase-js ya termino de leer la URL.
+const oauthParam = (k) => new URLSearchParams(window.location.search).get(k)
+  || new URLSearchParams(window.location.hash.replace(/^#\/?/, '')).get(k);
+const hasOauthError = () => ['error', 'error_code', 'error_description'].some((k) => oauthParam(k));
+// '' sin error, 'sin_cuenta' si no hay cuenta con ese email (registro abierto apagado: las
+// cuentas se crean desde la app) y 'google' para cualquier otro error.
+function oauthErrorFromUrl() {
+  if (!hasOauthError()) return '';
+  if (oauthParam('error_code') === 'signup_disabled' || /signups? not allowed/i.test(oauthParam('error_description') || '')) return 'sin_cuenta';
+  return 'google';
+}
+
+// Logo "G" de Google: sus reglas de marca piden los colores originales, por eso van fijos.
+const GoogleLogo = () => (
+  <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true" className="shrink-0">
+    <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
+    <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
+    <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
+    <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
+  </svg>
+);
+
 // Con organizacion: su logo y nombre arriba y, si el admin lo deja activado, "by EventPlus"
 // abajo. Sin organizacion (raiz, admin de plataforma): la marca es EventPlus.
 function Login() {
   const { name, showEventplusLogin } = useTenant();
+  const contact = name ? `tu contacto en ${name}` : 'quien te dio la cuenta';
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  // El mensaje se arma al mostrarlo: el nombre de la organizacion puede llegar despues.
+  const [oauthError, setOauthError] = useState(oauthErrorFromUrl);
+  const shownError = error || {
+    sin_cuenta: `No hay una cuenta con ese email de Google. Pídele a ${contact} que te dé acceso con ese email, o entra con otra cuenta.`,
+    google: 'No se pudo entrar con Google. Intenta de nuevo.',
+  }[oauthError] || '';
+  const [hasGoogle, setHasGoogle] = useState(false);
+  const [googleBusy, setGoogleBusy] = useState(false);
+  useEffect(() => {
+    if (hasOauthError()) window.history.replaceState(null, '', window.location.pathname);
+    let alive = true;
+    authProviders().then((p) => { if (alive) setHasGoogle(Boolean(p.google)); });
+    return () => { alive = false; };
+  }, []);
   const submit = async (e) => {
     e.preventDefault();
-    setBusy(true); setError('');
+    setBusy(true); setError(''); setOauthError('');
     const { error: err } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
     setBusy(false);
     if (err) setError(/invalid/i.test(err.message) ? 'Email o clave incorrectos.' : 'No se pudo entrar. Intenta de nuevo.');
+  };
+  // Entra solo si ya hay una cuenta con ese email (Supabase la vincula a Google). Vuelve a la
+  // misma organizacion (el path), sin la vista del #. select_account deja elegir la cuenta de
+  // Google cada vez, por si la persona tiene varias.
+  const google = async () => {
+    setGoogleBusy(true); setError(''); setOauthError('');
+    const { error: err } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: `${window.location.origin}${window.location.pathname}`, queryParams: { prompt: 'select_account' } },
+    });
+    if (err) { setGoogleBusy(false); setError('No se pudo abrir Google. Intenta de nuevo.'); }
   };
   return (
     <div className="min-h-dvh flex flex-col items-center justify-center gap-5 p-4 font-body app-bg relative">
@@ -72,15 +122,28 @@ function Login() {
         )}
         <div>
           <h1 className="font-display text-2xl ink">Inicia sesión</h1>
-          <p className="text-sm text-stone-600 mt-1">Usa el email y la clave que te dio {name || 'tu compañía'}.</p>
+          <p className="text-sm text-stone-600 mt-1">
+            {hasGoogle ? 'Entra con Google o con el email y la clave' : 'Usa el email y la clave'} que te dio {name || 'tu compañía'}.
+          </p>
         </div>
+        {hasGoogle && (
+          <>
+            <button type="button" onClick={google} disabled={googleBusy}
+              className="w-full btn-secondary rounded-md min-h-[40px] max-sm:min-h-[44px] text-sm font-semibold inline-flex items-center justify-center gap-2.5 disabled:opacity-60">
+              {googleBusy ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <GoogleLogo />} Continuar con Google
+            </button>
+            <div className="flex items-center gap-3 text-xs text-stone-500">
+              <span className="h-px flex-1 bg-current opacity-30" aria-hidden="true" /> o con tu email <span className="h-px flex-1 bg-current opacity-30" aria-hidden="true" />
+            </div>
+          </>
+        )}
         <Input label="Email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
         <Input label="Clave" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
-        {error && <div className="text-sm text-red-700 flex items-center gap-1.5"><AlertCircle size={14} /> {error}</div>}
-        <button type="submit" disabled={busy} className="w-full ep-wash rounded-md min-h-[40px] text-sm font-semibold inline-flex items-center justify-center gap-2 disabled:opacity-60">
+        {shownError && <div role="alert" className="text-sm text-red-700 flex items-start gap-1.5"><AlertCircle size={14} className="shrink-0 mt-0.5" aria-hidden="true" /> {shownError}</div>}
+        <button type="submit" disabled={busy} className="w-full ep-wash rounded-md min-h-[40px] max-sm:min-h-[44px] text-sm font-semibold inline-flex items-center justify-center gap-2 disabled:opacity-60">
           {busy && <Loader2 size={14} className="animate-spin" />} Entrar
         </button>
-        <p className="text-xs text-stone-500">¿No tienes acceso? Escríbele a {name ? `tu contacto en ${name}` : 'quien te dio la cuenta'}.</p>
+        <p className="text-xs text-stone-500">¿No tienes acceso? Escríbele a {contact}.</p>
       </form>
       {name && showEventplusLogin && <ByEventplus />}
     </div>
@@ -306,7 +369,7 @@ function TeamApp() {
   );
 }
 
-function Gate() {
+function Gate({ email }) {
   const { loading, error, data, me, isTeam, reload, platformAdmin, otherOrg } = useStore();
   const { name } = useTenant();
   const contact = name ? `tu contacto en ${name}` : 'quien te dio la cuenta';
@@ -341,7 +404,8 @@ function Gate() {
   if (!me) return (
     <Centered>
       <h1 className="font-display text-2xl ink">Tu cuenta todavía no tiene acceso</h1>
-      <p className="text-sm text-stone-600">Tu cuenta todavía no está asociada a un patrocinio. Escríbele a {contact} para activarla.</p>
+      {/* Muestra el email: con Google es facil entrar con otra cuenta que la que tiene acceso. */}
+      <p className="text-sm text-stone-600">Entraste como <b className="break-all">{email}</b> y esa cuenta todavía no tiene acceso. Escríbele a {contact} para activarla, o sal y entra con otra cuenta.</p>
       <Button onClick={() => supabase.auth.signOut()}>Salir</Button>
     </Centered>
   );
@@ -399,7 +463,7 @@ export default function App() {
         if (mode === 'admin') return <AdminConsole email={session.user.email} userId={session.user.id} />;
         return (
           <StoreProvider key={session.user.id} session={session}>
-            <Gate />
+            <Gate email={session.user.email} />
             <Toast />
           </StoreProvider>
         );

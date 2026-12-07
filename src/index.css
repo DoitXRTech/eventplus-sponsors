@@ -43,6 +43,14 @@
   --ep-green-wash-hover: rgba(51, 202, 117, .3);
   --ep-green-tint: rgba(51, 202, 117, .06);
   --ep-green-text: #1C7A45;
+  /* Rojo de EventPlus (#FF3A3D) para acciones destructivas, con el mismo lavado que el verde:
+     al 20% con borde rojo. En claro el texto va mas oscuro para que se lea, como el verde. */
+  --ep-danger: #FF3A3D;
+  --ep-danger-wash: rgba(255, 58, 61, .2);
+  --ep-danger-wash-hover: rgba(255, 58, 61, .3);
+  --ep-danger-text: #C41E24;
+  /* Switch de modo claro / oscuro (el de EventPlus). */
+  --switch-track: rgba(0, 0, 0, .10); --switch-line: rgba(8, 8, 8, .12);
   color-scheme: light;
 }
 html.dark {
@@ -63,6 +71,8 @@ html.dark {
   --tenant-ink-text: var(--tenant-ink-text-d);
   --tenant-accent-text: var(--tenant-accent-text-d);
   --ep-green-text: #33CA75;
+  --ep-danger-text: #FF3A3D;
+  --switch-track: #333333; --switch-line: #444444;
   color-scheme: dark;
 }
 
@@ -83,6 +93,10 @@ code.font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 /* Como EventPlus: verde al 20% con borde y texto verdes, nunca un relleno solido. */
 .ep-wash { background: var(--ep-green-wash); color: var(--ep-green-text); border: 1px solid var(--ep-green); }
 .ep-wash:hover:not(:disabled) { background: var(--ep-green-wash-hover); }
+/* Lo mismo en el rojo de EventPlus, para borrar, rechazar o quitar. */
+.ep-danger { background: var(--ep-danger-wash); color: var(--ep-danger-text); border: 1px solid var(--ep-danger); }
+.ep-danger:hover:not(:disabled) { background: var(--ep-danger-wash-hover); }
+.switch-track { background: var(--switch-track); border-color: var(--switch-line); }
 /* Algo que todavia no se aplico (una sugerencia en borrador): borde verde punteado. */
 .ep-draft { background: var(--ep-green-tint); border: 1px dashed var(--ep-green); }
 .ink { color: var(--tenant-ink-text); }
@@ -135,6 +149,17 @@ code.font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 .field { background: var(--field); border: 1px solid var(--line-strong); color: rgb(var(--c-stone-900)); }
 .field:focus { border-color: rgb(var(--c-stone-500)); }
 .field::placeholder { color: rgb(var(--c-stone-400)); }
+/* Desplegables: flecha propia con aire a la derecha, como EventPlus (la del navegador queda
+   pegada al borde y no se mueve con el padding). Gris medio de EventPlus (#848985), que se
+   lee en modo claro y oscuro. */
+select.field, select.select-arrow {
+  -webkit-appearance: none; appearance: none;
+  padding-right: 2.25rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23848985' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  background-size: 1rem 1rem;
+}
 .btn-secondary { background: var(--btn2); border: 1px solid var(--line-strong); color: rgb(var(--c-stone-900)); }
 .btn-secondary:hover:not(:disabled) { background: var(--btn2-hover); }
 .topbar { background: var(--topbar); }
