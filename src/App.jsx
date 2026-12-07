@@ -4,7 +4,7 @@ import {
 } from 'lucide-react';
 import { supabase, configured, authProviders } from './lib/supabase.js';
 import { StoreProvider, useStore, leaveOrg } from './lib/store.jsx';
-import { TenantProvider, useTenant, useShownName } from './lib/tenant.jsx';
+import { TenantProvider, useTenant, useBrandText } from './lib/tenant.jsx';
 import { stripDiacritics } from './lib/catalog.js';
 import { Button, Input, SponsorLogo, Toast, EventplusLogo, ThemeToggle, BrandMark, LoadingScreen } from './ui.jsx';
 import Dashboard from './views/Dashboard.jsx';
@@ -65,7 +65,7 @@ const GoogleLogo = () => (
 // abajo. Sin organizacion (raiz, admin de plataforma): la marca es EventPlus.
 function Login() {
   const { name, showEventplusLogin } = useTenant();
-  const shownName = useShownName();
+  const brand = useBrandText();
   const contact = name ? `tu contacto en ${name}` : 'quien te dio la cuenta';
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -111,8 +111,9 @@ function Login() {
           <div className="flex items-center gap-2.5">
             <BrandMark size={40} />
             <div className="min-w-0">
-              <div className="font-display text-xl leading-tight ink truncate">{shownName || 'Patrocinios'}</div>
-              {shownName ? <div className="text-[0.8125rem] text-stone-500">Patrocinios</div> : <span className="sr-only">{name}</span>}
+              {brand.title && <div className="font-display text-xl leading-tight ink truncate">{brand.title}</div>}
+              {brand.subtitle && <div className="text-[0.8125rem] text-stone-500">{brand.subtitle}</div>}
+              {brand.srLabel && <span className="sr-only">{brand.srLabel}</span>}
             </div>
           </div>
         ) : (
@@ -164,18 +165,20 @@ const Centered = ({ children }) => (
   </div>
 );
 
-// Nombre de la organizacion con su logo (o la inicial sobre su color de acento). Si el admin
-// oculto el nombre, la linea principal dice "Patrocinios" y el nombre queda para lectores de
-// pantalla.
+// Nombre de la organizacion con su logo (o la inicial sobre su color de acento) y "Patrocinios".
+// Lo que el admin oculto no se ve (useBrandText); si no queda nada a la vista, el nombre va
+// solo para lectores de pantalla.
 function OrgBlock({ size = 32, muted = 'text-stone-500' }) {
-  const { name } = useTenant();
-  const shownName = useShownName();
+  const { showOrgLogo } = useTenant();
+  const brand = useBrandText();
+  if (!showOrgLogo && !brand.title) return brand.srLabel ? <span className="sr-only">{brand.srLabel}</span> : null;
   return (
     <div className="flex items-center gap-2.5 min-w-0">
       <BrandMark size={size} />
       <div className="flex-1 min-w-0">
-        <div className="font-display text-[0.9375rem] leading-tight truncate">{shownName || 'Patrocinios'}</div>
-        {shownName ? <div className={`text-xs ${muted}`}>Patrocinios</div> : name && <span className="sr-only">{name}</span>}
+        {brand.title && <div className="font-display text-[0.9375rem] leading-tight truncate">{brand.title}</div>}
+        {brand.subtitle && <div className={`text-xs ${muted}`}>{brand.subtitle}</div>}
+        {brand.srLabel && <span className="sr-only">{brand.srLabel}</span>}
       </div>
     </div>
   );

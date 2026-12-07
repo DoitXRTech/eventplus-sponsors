@@ -51,19 +51,25 @@ export const accentWash = (accent, opacity, mode) => {
 const DEFAULT = {
   name: null, slug: null, logoUrl: null, faviconUrl: null, ...DEFAULT_COLORS, colorOpacity: DEFAULT_OPACITY,
   fontFamily: DEFAULT_FONT, fontSize: DEFAULT_FONT_SIZE, showEventplusLogin: true, showEventplusPortal: true, showOrgLogo: true,
-  showOrgName: true,
+  showOrgName: true, showAppName: true,
 };
 const accentFavicon = (color) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" rx="14" fill="${color}"/></svg>`)}`;
 
 const Ctx = createContext(DEFAULT);
 const ApplyCtx = createContext(() => {});
 export const useTenant = () => useContext(Ctx);
-// El nombre que va al lado del logo (login, panel y portal), o null si el admin lo oculto
-// (0021, para logos que ya traen el nombre escrito) o si no hay organizacion. Ocultarlo no
-// lo saca de los textos ("tu contacto en ..."), ni del titulo de la pestaña.
-export const useShownName = () => {
-  const { name, showOrgName } = useContext(Ctx);
-  return name && showOrgName ? name : null;
+// Lo que va escrito al lado del logo (login, panel y portal): el nombre de la organizacion
+// arriba y "Patrocinios" abajo. El admin puede ocultar cada uno (0021 el nombre, para logos
+// que ya lo traen escrito; 0022 "Patrocinios"): si falta el nombre, "Patrocinios" sube a la
+// linea principal; si faltan los dos, no va nada. srLabel es el nombre para lectores de
+// pantalla cuando no se ve. Ocultarlos no los saca de los textos ("tu contacto en ...") ni
+// del titulo de la pestaña. Sin organizacion, dice "Patrocinios".
+export const APP_NAME = 'Patrocinios';
+export const useBrandText = () => {
+  const { name, showOrgName, showAppName } = useContext(Ctx);
+  const shownName = name && showOrgName ? name : null;
+  const app = !name || showAppName ? APP_NAME : null;
+  return { title: shownName || app, subtitle: shownName ? app : null, srLabel: shownName ? null : name };
 };
 export const useApplyOrg = () => useContext(ApplyCtx);
 
@@ -95,6 +101,8 @@ const fromRow = (row) => ({
   showOrgLogo: row.show_org_logo !== false,
   // Sin la columna (base sin 0021) se muestra, como hasta ahora.
   showOrgName: row.show_org_name !== false,
+  // Sin la columna (base sin 0022) se muestra "Patrocinios", como hasta ahora.
+  showAppName: row.show_app_name !== false,
 });
 
 // Variables CSS de marca (las usa src/index.css). Como fondo, los dos colores van mezclados

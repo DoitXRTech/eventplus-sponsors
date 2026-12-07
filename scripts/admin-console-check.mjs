@@ -164,6 +164,13 @@ if (created?.organization) {
   const { data: stillNameHidden } = await invoke(admin, { action: 'update_org', id: created.organization.id, name: editedName, color_accent: '#222222' });
   check('update_org sin show_org_name no lo vuelve a mostrar', stillNameHidden?.organization?.show_org_name === false);
   await invoke(admin, { action: 'update_org', id: created.organization.id, name: editedName, show_org_name: true });
+  // 0022: ocultar "Patrocinios" al lado del logo, igual que el nombre.
+  check('una organizacion nueva muestra "Patrocinios"', created.organization.show_app_name === true, `${created.organization.show_app_name}`);
+  const { data: appHidden, error: appHiddenErr } = await invoke(admin, { action: 'update_org', id: created.organization.id, name: editedName, show_app_name: false });
+  check('update_org oculta "Patrocinios" al lado del logo', !appHiddenErr && appHidden?.organization?.show_app_name === false, appHiddenErr?.message || appHidden?.error);
+  const { data: stillAppHidden } = await invoke(admin, { action: 'update_org', id: created.organization.id, name: editedName, color_accent: '#222222' });
+  check('update_org sin show_app_name no lo vuelve a mostrar', stillAppHidden?.organization?.show_app_name === false);
+  await invoke(admin, { action: 'update_org', id: created.organization.id, name: editedName, show_app_name: true });
   // 0020: opacidad de los colores, 20 por defecto (la de EventPlus), de 10 a 100.
   check('una organizacion nueva arranca con la opacidad de EventPlus (20)', created.organization.color_opacity === 20, `${created.organization.color_opacity}`);
   const { data: op, error: opErr } = await invoke(admin, { action: 'update_org', id: created.organization.id, name: editedName, color_opacity: 40 });

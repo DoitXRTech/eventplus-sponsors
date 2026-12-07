@@ -236,7 +236,8 @@ function BrandCard() {
       </div>
       {org.logo_path && <a href={orgAssetUrl(org.logo_path)} target="_blank" rel="noreferrer" className="text-xs accent-text underline">Ver el logo en tamaño completo</a>}
       {org.show_org_logo === false && <p className="text-xs text-stone-500">EventPlus ocultó el logo: en el login, el panel y el portal no se ve el logo de {org.name}.</p>}
-      {org.show_org_name === false && <p className="text-xs text-stone-500">EventPlus ocultó el nombre al lado del logo: en el login, el panel y el portal dice &quot;Patrocinios&quot; en lugar de {org.name}.</p>}
+      {org.show_org_name === false && <p className="text-xs text-stone-500">EventPlus ocultó el nombre al lado del logo: en el login, el panel y el portal no se ve {org.name}{org.show_app_name === false ? '' : ' y en su lugar dice "Patrocinios"'}.</p>}
+      {org.show_app_name === false && <p className="text-xs text-stone-500">EventPlus ocultó la palabra &quot;Patrocinios&quot; al lado del logo en el login, el panel y el portal.</p>}
 
       {pending && (
         <div className="rounded-2xl border cream-border bg-stone-50 p-4 space-y-2">

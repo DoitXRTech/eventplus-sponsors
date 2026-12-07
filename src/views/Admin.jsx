@@ -76,7 +76,7 @@ function OrgEditForm({ org, orgs, onCancel, onSaved }) {
     font_family: org.font_family || DEFAULT_FONT, font_size: org.font_size || DEFAULT_FONT_SIZE,
     color_opacity: org.color_opacity ?? DEFAULT_OPACITY,
     show_eventplus_login: org.show_eventplus_login !== false, show_eventplus_portal: org.show_eventplus_portal !== false,
-    show_org_logo: org.show_org_logo !== false, show_org_name: org.show_org_name !== false,
+    show_org_logo: org.show_org_logo !== false, show_org_name: org.show_org_name !== false, show_app_name: org.show_app_name !== false,
   });
   const [logoPath, setLogoPath] = useState(org.logo_path);
   const [faviconPath, setFaviconPath] = useState(org.favicon_path);
@@ -162,17 +162,23 @@ function OrgEditForm({ org, orgs, onCancel, onSaved }) {
       </div>
       <FontSample fontKey={f.font_family} size={f.font_size} />
       <fieldset className="space-y-2">
-        <legend className="text-xs font-medium text-stone-600 mb-1">Logos y nombre</legend>
+        <legend className="text-xs font-medium text-stone-600 mb-1">Logos y textos</legend>
         <label className="flex items-start gap-2 text-sm text-stone-800 min-h-[32px]">
           <input type="checkbox" checked={f.show_org_logo} onChange={set('show_org_logo')} className="mt-1 w-4 h-4" />
           <span>Mostrar el logo de {org.name} en el login, el panel y el portal (si lo ocultas, queda guardado)</span>
         </label>
         <label className="flex items-start gap-2 text-sm text-stone-800 min-h-[32px]">
           <input type="checkbox" checked={f.show_org_name} onChange={set('show_org_name')} className="mt-1 w-4 h-4" />
-          <span>Mostrar el nombre al lado del logo (ocúltalo si el logo ya trae el nombre escrito; en su lugar dice &quot;Patrocinios&quot;)</span>
+          <span>Mostrar el nombre al lado del logo (ocúltalo si el logo ya trae el nombre escrito)</span>
+        </label>
+        <label className="flex items-start gap-2 text-sm text-stone-800 min-h-[32px]">
+          <input type="checkbox" checked={f.show_app_name} onChange={set('show_app_name')} className="mt-1 w-4 h-4" />
+          <span>Mostrar la palabra &quot;Patrocinios&quot; al lado del logo (sin el nombre, va en su lugar)</span>
         </label>
         {!f.show_org_logo && !f.show_org_name && (
-          <p className="text-xs warn-text leading-snug">Sin logo ni nombre, arriba se ve solo &quot;Patrocinios&quot; y nada dice de qué organización es.</p>
+          <p className="text-xs warn-text leading-snug">{f.show_app_name
+            ? 'Sin logo ni nombre, se ve solo "Patrocinios" y nada dice de qué organización es.'
+            : 'Sin logo, nombre ni "Patrocinios", en el login, el panel y el portal no se ve nada de la organización.'}</p>
         )}
         <label className="flex items-start gap-2 text-sm text-stone-800 min-h-[32px]">
           <input type="checkbox" checked={f.show_eventplus_login} onChange={set('show_eventplus_login')} className="mt-1 w-4 h-4" />

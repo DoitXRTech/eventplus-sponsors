@@ -59,7 +59,7 @@ export function EventplusLogo({ onDark, className = 'h-5' }) {
 // Logo de la organizacion (fondo blanco de verdad: los logos suelen venir pensados para
 // blanco), o su inicial sobre el acento lavado (.accent-wash) si no subio logo. Sin organizacion, el
 // isotipo de EventPlus. Si el admin oculto el logo de la organizacion (0019), no se muestra
-// nada; el nombre de al lado se oculta aparte (0021, useShownName en tenant.jsx).
+// nada; el nombre y "Patrocinios" de al lado se ocultan aparte (0021 y 0022, useBrandText en tenant.jsx).
 export function BrandMark({ size = 36 }) {
   const { name, logoUrl, showOrgLogo } = useTenant();
   if (name && !showOrgLogo) return null;
