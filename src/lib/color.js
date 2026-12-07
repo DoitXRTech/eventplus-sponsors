@@ -76,23 +76,26 @@ export function readableOn(color, bg, min = 4.5) {
 export const wash = (color, alpha = 0.2) => { const [r, g, b] = rgb(color); return `rgba(${r}, ${g}, ${b}, ${alpha})`; };
 export const washOver = (bg, color, alpha = 0.2) => mix(bg, color, alpha);
 
-// Diferencia minima (deltaE) entre un lavado y la tarjeta en la que va. Con un color casi igual
-// a la tarjeta (negro en modo oscuro, gris o celeste muy claro en modo claro) el globito, la
+// Diferencia minima (deltaE) entre un lavado y los fondos sobre los que va. Con un color casi
+// igual al fondo (negro en modo oscuro, gris o celeste muy claro en modo claro) el globito, la
 // inicial o la tarjeta destacada desaparecian: el negro al 20 % sobre la tarjeta oscura da 2.6.
 const MIN_SEPARATION = 6;
-function separated(base, color, alpha) {
+// also: otros fondos de los que se tiene que distinguir, ademas de base (ej. el color principal
+// se mezcla sobre la pagina pero tambien va adentro de tarjetas, en los mensajes del chat).
+function separated(base, color, alpha, also = []) {
+  const apart = (b) => [base, ...also].every((x) => deltaE(b, x) >= MIN_SEPARATION);
   // Primero se sube la opacidad lo justo para que se vea (conserva el tono de la marca)...
   for (let a = alpha; a < 1; a += 0.05) {
     const b = mix(base, color, a);
-    if (deltaE(b, base) >= MIN_SEPARATION) return b;
+    if (apart(b)) return b;
   }
-  if (deltaE(color, base) >= MIN_SEPARATION) return mix(base, color, 1);
+  if (apart(color)) return mix(base, color, 1);
   // ...y si ni el color lleno alcanza (blanco sobre blanco), el fondo se corre hacia el otro
   // extremo: queda gris, como una pastilla neutra.
   const away = isLight(base) ? DARK : LIGHT;
   for (let i = 1; i <= 20; i++) {
     const b = mix(base, away, i / 40);
-    if (deltaE(b, base) >= MIN_SEPARATION) return b;
+    if (apart(b)) return b;
   }
   return mix(base, away, 0.5);
 }
@@ -101,8 +104,8 @@ function separated(base, color, alpha) {
 // opacidad (0 a 1), reforzada si hace falta para que se distinga de la tarjeta. En tonos medios
 // ni el texto blanco ni el oscuro llegan a 4.5:1 (por ejemplo, un verde al 60 % en modo oscuro
 // da 4.49); ahi el fondo se corre apenas hacia el lado contrario del texto hasta que llegue.
-export function washBg(base, color, alpha) {
-  const bg = separated(base, color, alpha);
+export function washBg(base, color, alpha, also = []) {
+  const bg = separated(base, color, alpha, also);
   const fg = onColor(bg);
   const away = fg === LIGHT ? DARK : LIGHT;
   for (let i = 0; i <= 10; i++) {

@@ -44,17 +44,17 @@
   --cat-purple: #BB6BD9; --cat-purple-bg: rgba(187,107,217,.2); --cat-purple-soft: rgba(187,107,217,.12); --cat-purple-fg: #854D9A;
   /* Marca por organizacion: src/lib/tenant.jsx (brandVars) las pisa en runtime. Estos son
      los de EventPlus, sin organizacion (DEFAULT_COLORS, al 20 %). Las que terminan en -l / -d
-     son la version para el modo claro / oscuro (los colores van mezclados con la tarjeta de
-     cada modo a la opacidad de la organizacion); el modo elige abajo. */
+     son la version para el modo claro / oscuro (el principal va mezclado con la pagina y el
+     acento con la tarjeta de cada modo, a la opacidad de la organizacion); el modo elige abajo. */
   --tenant-ink: #080808;
   --tenant-accent: #33CA75; --tenant-on-accent: #080808;
   --tenant-ink-text-l: #080808; --tenant-ink-text-d: #F4F6F5;
   --tenant-accent-text-l: #1C7A45; --tenant-accent-text-d: #33CA75;
-  --tenant-ink-bg-l: #CECECE; --tenant-ink-bg-d: #161719;
+  --tenant-ink-bg-l: #C6C8C7; --tenant-ink-bg-d: #333333;
   --tenant-on-ink-l: #080808; --tenant-on-ink-d: #FFFFFF;
-  --tenant-on-ink-muted-l: #575757; --tenant-on-ink-muted-d: #A2A2A3;
+  --tenant-on-ink-muted-l: #4B4B4B; --tenant-on-ink-muted-d: #ADADAD;
   --tenant-on-ink-line-l: rgba(8,8,8,.10); --tenant-on-ink-line-d: rgba(255,255,255,.10);
-  --tenant-on-ink-overlay-l: #B2B2B2; --tenant-on-ink-overlay-d: #373739;
+  --tenant-on-ink-overlay-l: #ABADAC; --tenant-on-ink-overlay-d: #505050;
   --tenant-accent-on-ink-l: #1B5F39; --tenant-accent-on-ink-d: #33CA75;
   --tenant-accent-wash-l: #D6F4E3; --tenant-accent-wash-d: #254436;
   --tenant-on-accent-wash-l: #207344; --tenant-on-accent-wash-d: #33CA75;
@@ -131,9 +131,10 @@ body, html, #root { font-family: var(--font-body); background: var(--page); colo
 .font-mono { font-family: inherit; font-variant-numeric: tabular-nums; }
 code.font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 
-/* Los colores de marca como FONDO van "lavados", como EventPlus: mezclados con la tarjeta a
-   la opacidad que elige la organizacion (20 % por defecto, 100 % es lleno). .ink-bg es el
-   principal (tarjeta destacada, avisos, tus mensajes) con texto blanco u oscuro;
+/* Los colores de marca como FONDO van "lavados", como EventPlus: mezclados a la opacidad que
+   elige la organizacion (20 % por defecto, 100 % es lleno). .ink-bg es el principal, mezclado
+   con la pagina como el item activo de la sidebar (tarjeta destacada, avisos, tus mensajes),
+   con texto blanco u oscuro;
    .accent-wash es el acento (globitos con numeros, inicial) con texto en el tono del acento.
    .accent-bg es el acento lleno, solo para puntitos (las barras van en los colores de EventPlus, .bar-*). Como TEXTO (.ink /
    .accent-text) se usa la version que se lee sobre el fondo del modo actual. */

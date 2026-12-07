@@ -29,15 +29,20 @@ export const opacityOf = (v) => {
 };
 
 // El color principal como fondo (tarjeta destacada, avisos, tus mensajes del chat): mezclado
-// con la tarjeta del modo ('light' o 'dark') a esa opacidad. Es un color opaco y no un rgba a
-// proposito: los avisos flotan sobre la pagina y un fondo transparente dejaria ver lo de
-// abajo. El texto encima es blanco u oscuro, el que mas contraste tenga con la mezcla.
+// con el fondo de la pagina del modo ('light' o 'dark') a esa opacidad, igual que el item
+// activo de la sidebar (el verde de EventPlus al 20 % sobre la pagina). Asi una organizacion
+// cuyo color es el verde de EventPlus lo ve igual en los dos lugares; sobre la tarjeta (mas
+// clara en modo oscuro) quedaba otro verde. Tiene que distinguirse de la pagina y tambien de
+// la tarjeta, porque los mensajes del chat van adentro de una. Es un color opaco y no un rgba
+// a proposito: los avisos flotan sobre cualquier cosa y un fondo transparente dejaria ver lo
+// de abajo. El texto encima es blanco u oscuro, el que mas contraste tenga con la mezcla.
 export const inkWash = (ink, opacity, mode) => {
-  const bg = washBg(CARD[mode], ink, opacityOf(opacity) / 100);
+  const bg = washBg(PAGE[mode], ink, opacityOf(opacity) / 100, [CARD[mode]]);
   return { bg, fg: onColor(bg) };
 };
-// El acento como fondo (globitos con numeros, inicial): igual, pero con el texto en el tono
-// del acento, como las etiquetas de EventPlus, ajustado hasta que se lea (4.5:1).
+// El acento como fondo (globitos con numeros, inicial): mezclado con la tarjeta, que es donde
+// van, con el texto en el tono del acento, como las etiquetas de EventPlus, ajustado hasta que
+// se lea (4.5:1).
 export const accentWash = (accent, opacity, mode) => {
   const bg = washBg(CARD[mode], accent, opacityOf(opacity) / 100);
   return { bg, fg: readableOn(accent, bg) };
@@ -93,7 +98,8 @@ const fromRow = (row) => ({
 });
 
 // Variables CSS de marca (las usa src/index.css). Como fondo, los dos colores van mezclados
-// con la tarjeta a la opacidad de la organizacion (inkWash / accentWash); el texto encima y la
+// (el principal con la pagina, el acento con la tarjeta) a la opacidad de la organizacion
+// (inkWash / accentWash); el texto encima y la
 // version "para leer" se calculan por contraste, para que un color claro (ej. celeste) no
 // deje textos ilegibles. Como la mezcla depende del modo, casi todas van de a dos (-l en modo
 // claro, -d en oscuro) y el modo elige en CSS. --tenant-accent queda lleno para los puntitos,
